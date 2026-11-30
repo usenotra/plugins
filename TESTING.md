@@ -24,12 +24,12 @@ You need:
 
 To point either plugin at a local Notra instead of production:
 
-| Plugin | API | Ingest |
-| --- | --- | --- |
-| Shopify | `NOTRA_API_URL` in `apps/shopify/.env` | `NOTRA_INGEST_URL` |
+| Plugin      | API                                               | Ingest                                                    |
+| ----------- | ------------------------------------------------- | --------------------------------------------------------- |
+| Shopify     | `NOTRA_API_URL` in `apps/shopify/.env`            | `NOTRA_INGEST_URL`                                        |
 | WooCommerce | `define('NOTRA_API_URL', ...)` in `wp-config.php` | `define('NOTRA_INGEST_URL', 'http://.../api/geo/ingest')` |
 
-Note the difference: Shopify takes the ingest origin, WooCommerce takes the full ingest URL.
+Note the differences: Shopify takes the API and ingest origins (the SDK adds `/v1`), WooCommerce takes the API URL with `/v1` and the full ingest URL.
 
 ## 1. Shared core
 
@@ -73,7 +73,11 @@ Save this as `/tmp/wpp/blueprint.json`:
   "preferredVersions": { "php": "8.3", "wp": "latest" },
   "login": true,
   "steps": [
-    { "step": "installPlugin", "pluginData": { "resource": "wordpress.org/plugins", "slug": "woocommerce" }, "options": { "activate": true } },
+    {
+      "step": "installPlugin",
+      "pluginData": { "resource": "wordpress.org/plugins", "slug": "woocommerce" },
+      "options": { "activate": true }
+    },
     { "step": "activatePlugin", "pluginPath": "notra-for-woocommerce/notra-for-woocommerce.php" },
     { "step": "setSiteOptions", "options": { "permalink_structure": "/%postname%/" } }
   ]
@@ -91,17 +95,17 @@ Add a few products and posts with different quality: one product with a 150 word
 
 ### Without a Notra account
 
-| Test | How | Expected |
-| --- | --- | --- |
-| llms.txt | Open `/llms.txt` | Markdown with categories, products, posts and pages. No Cart, Checkout or My account |
-| Product Markdown | Click a product link in llms.txt | Price, availability, SKU, categories, specifications and description |
-| Unknown product | `/notra/products/nope.md` | 404 |
-| Turn off llms.txt | Settings tab, **Turn off** | `/llms.txt` no longer serves the file |
-| Crawl check | AI crawlability tab, **Run check** | All agents allowed and Product schema found on a default install |
-| Blocked crawler | Add `User-agent: PerplexityBot` / `Disallow: /` to robots.txt (Yoast or a physical file), run again | PerplexityBot shows **Blocked** with the rule |
-| Discourage search engines | Settings > Reading, tick it, run again | "Search engine visibility is on" fails |
-| Product readiness | Product readiness tab, **Scan products** | The good product scores high, the thin one low with the missing checks listed |
-| Blog readiness | Blog readiness tab, **Scan blog** | Same for posts |
+| Test                      | How                                                                                                 | Expected                                                                             |
+| ------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| llms.txt                  | Open `/llms.txt`                                                                                    | Markdown with categories, products, posts and pages. No Cart, Checkout or My account |
+| Product Markdown          | Click a product link in llms.txt                                                                    | Price, availability, SKU, categories, specifications and description                 |
+| Unknown product           | `/notra/products/nope.md`                                                                           | 404                                                                                  |
+| Turn off llms.txt         | Settings tab, **Turn off**                                                                          | `/llms.txt` no longer serves the file                                                |
+| Crawl check               | AI crawlability tab, **Run check**                                                                  | All agents allowed and Product schema found on a default install                     |
+| Blocked crawler           | Add `User-agent: PerplexityBot` / `Disallow: /` to robots.txt (Yoast or a physical file), run again | PerplexityBot shows **Blocked** with the rule                                        |
+| Discourage search engines | Settings > Reading, tick it, run again                                                              | "Search engine visibility is on" fails                                               |
+| Product readiness         | Product readiness tab, **Scan products**                                                            | The good product scores high, the thin one low with the missing checks listed        |
+| Blog readiness            | Blog readiness tab, **Scan blog**                                                                   | Same for posts                                                                       |
 
 After any permalink change, re-save Settings > Permalinks if `/llms.txt` returns 404.
 
@@ -158,18 +162,20 @@ Give the dev store data: products from the test data generator, a blog with two 
 
 ### Without a Notra account
 
-| Test | How | Expected |
-| --- | --- | --- |
-| Product readiness | Product readiness, **Scan products** | Scores, "Fix these first" table, title links open the product in the admin |
-| Blog readiness | Blog readiness, **Scan blog** | Same for articles |
-| Crawl check | AI crawlability, **Run check** | On a password-protected dev store: "Store is public" fails. That's correct |
-| Publish llms.txt | Settings, **Publish llms.txt** | A redirect from `/llms.txt` to `/apps/notra/llms.txt` appears under Online Store > Navigation > URL redirects |
-| llms.txt content | Log in through the storefront password page, open `/llms.txt` | Collections, products (linking to `/apps/notra/products/{handle}.md`), articles, pages and policies |
-| Product Markdown | Open one product link | Price, brand, category and description |
-| Unpublish | Settings, **Unpublish** | The redirect is removed |
-| Organization schema | Theme editor > App embeds > Notra, enable, view source | Organization and WebSite JSON-LD in `<head>` |
+| Test                | How                                                                                                           | Expected                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Product readiness   | Product readiness, **Scan products**                                                                          | Scores, "Fix these first" table, title links open the product in the admin                                                                             |
+| Blog readiness      | Blog readiness, **Scan blog**                                                                                 | Same for articles                                                                                                                                      |
+| Crawl check         | AI crawlability, **Run check**                                                                                | On a password-protected dev store: a "password protected" banner, every live request shows "Password page" and "Store is public" fails. That's correct |
+| llms.txt catalog    | Log in through the storefront password page, open the link under Settings > llms.txt (`/apps/notra/llms.txt`) | Collections, published products (linking to `/apps/notra/products/{handle}.md`), articles, pages and policies. No gift cards                           |
+| Product Markdown    | Open one product link                                                                                         | Price, brand, category and description. A draft product's link returns 404                                                                             |
+| Organization schema | Theme editor > App embeds > Notra, turn on "Add Organization and WebSite schema", view source                 | Organization and WebSite JSON-LD in `<head>`. The setting is off by default because most themes output their own                                       |
 
 Development stores keep their storefront password, so the crawl check and anonymous `curl` requests always hit the password page there. To test crawling against a public storefront, install the app on a live test store, or run the core smoke script against a public Shopify store.
+
+Shopify serves its own `/llms.txt`, `/llms-full.txt` and `/agents.md` on every store, and URL redirects don't override them, so Notra's catalog lives at `/apps/notra/llms.txt`.
+
+If the app frame in the admin shows a broken page after `shopify app dev` creates a new tunnel, Chrome cached a failed DNS lookup for it. Start `cloudflared tunnel --url http://localhost:8765` yourself, wait until the hostname resolves, and pass it with `--tunnel-url https://<host>:8765`.
 
 The Settings page uses Polaris web components (`s-password-field`, `s-select`) inside plain forms. Check that the API key and project choice are actually submitted: a successful connect shows "Connected. Now pick the project for this store."
 
@@ -188,13 +194,13 @@ Check the rows with `bunx prisma studio` in `apps/shopify`.
 2. In Notra, the project's tracked domains should now include the `myshopify.com` domain and the primary domain.
 3. Theme editor > App embeds > Notra: turn it on. The storefront source should contain the `notra.js` tag. The Settings button "Open theme editor" should deep link there.
 4. Browse the storefront from a link on `chatgpt.com` or with a `?utm_source=chatgpt.com` URL. A referral should show up in Notra.
-5. Crawler tracking on Shopify only covers the app proxy URLs. On a public store run:
+5. Crawler tracking on Shopify only covers the app proxy URLs. Shopify answers a spoofed GPTBot user agent from a non-OpenAI IP with 403 before the request reaches the app, so test with a referrer instead:
 
 ```bash
-curl -s -A "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot" https://STORE/apps/notra/llms.txt | head
+curl -s -A "Mozilla/5.0 (Macintosh) Chrome/142.0.0.0 Safari/537.36" -e "https://chatgpt.com/" https://STORE/apps/notra/llms.txt | head
 ```
 
-This is the riskiest open question in the Shopify app: it depends on Shopify forwarding the visitor's `User-Agent` and IP to the app proxy. If the GPTBot hit shows up in Notra as GPTBot, it works. If it shows up as nothing, log the incoming headers in `app/routes/proxy.$.tsx` and check what Shopify sends.
+The app proxy forwards the visitor's `User-Agent`, `Referer` and `Accept` headers and puts the client IP first in `X-Forwarded-For`. It replaces `Accept-Language` with the store locale. Notra counts any fetch of `llms.txt` or a `.md` file as a Markdown-fetching agent.
 
 6. Overview: AI traffic and visibility cards should load. With a key that has no GEO plan, you should see the plan message instead of an error page.
 
@@ -215,8 +221,8 @@ shopify app webhook trigger --topic customers/redact --address http://localhost:
 - [ ] WooCommerce: llms.txt, product Markdown, all scans, AI revenue with a UTM order
 - [ ] WooCommerce: connect, start tracking, GPTBot and ChatGPT referral appear in Notra, plain browser request doesn't
 - [ ] WooCommerce: no PHP warnings with `WP_DEBUG` on, on PHP 7.4 and 8.3
-- [ ] Shopify: forms submit, scans run, llms.txt redirect works, theme embed outputs notra.js
+- [ ] Shopify: forms submit, scans run, `/apps/notra/llms.txt` lists products, theme embed outputs notra.js
 - [ ] Shopify: order from a UTM link attributed by webhook and backfill without duplicates
-- [ ] Shopify: GPTBot on the app proxy shows up in Notra (user agent forwarding)
+- [ ] Shopify: a request to the app proxy shows up in Notra with the visitor's user agent
 - [ ] Shopify: compliance webhooks and uninstall clean up the database
 - [ ] DPA check run for wherever the Shopify app is hosted and for Shopify as an integration
