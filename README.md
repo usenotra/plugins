@@ -1,11 +1,12 @@
-# Notra e-commerce plugins
+# Notra plugins
 
-Notra for Shopify and Notra for WooCommerce. Both show a merchant whether AI assistants can read their store, how ready their products and blog posts are to be quoted, how much AI traffic and revenue they get, and how often ChatGPT, Claude, Gemini and Perplexity mention them.
+Notra for Shopify, WooCommerce and Framer. The store plugins show a merchant whether AI assistants can read their store, how ready their products and blog posts are to be quoted, how much AI traffic and revenue they get, and how often ChatGPT, Claude, Gemini and Perplexity mention them.
 
 | Package            | What it is                                                                                                                                              |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/shopify`     | Embedded Shopify app on React Router with Polaris web components, Prisma on Postgres and a theme app extension                                          |
 | `apps/woocommerce` | WordPress plugin, PHP 7.4+, WooCommerce 8.5+                                                                                                            |
+| `apps/framer`      | Framer plugin: imports Notra posts into CMS collections, installs notra.js, shows AI traffic and visibility and checks CMS articles for AI readiness    |
 | `packages/core`    | Shared Effect v4 code: AI agent data, robots.txt parser, AI referral detection, crawl checker, llms.txt builder and the Notra client on `@usenotra/sdk` |
 
 ## Features
@@ -49,6 +50,10 @@ cd apps/shopify && bun run dev
 `shopify app dev` asks you to log in to a Partner account and link or create the app, then fills `client_id` in `shopify.app.toml`. Set `DATABASE_URL` to a Postgres database and `ENCRYPTION_KEY` to 32 random bytes in base64 (`openssl rand -base64 32`). `NOTRA_API_URL`, `NOTRA_INGEST_URL` and `NOTRA_DASHBOARD_URL` are optional origins without a path; leave them empty for production.
 
 Before App Store review, request protected customer data access for the `orders/create` webhook and the orders backfill.
+
+### Framer
+
+See [apps/framer/README.md](apps/framer/README.md).
 
 ### WooCommerce
 
