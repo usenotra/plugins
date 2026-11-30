@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./agent-journey": "./src/notra/agent-journey.ts",
     "./ai-agents": "./src/constants/ai-agents.ts",
     "./ai-agents.json": "./data/ai-agents.json",
     "./ai-source": "./src/utils/ai-source.ts",

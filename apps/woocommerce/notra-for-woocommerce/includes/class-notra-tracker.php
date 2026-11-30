@@ -7,7 +7,12 @@ if (!defined('ABSPATH')) {
 final class Notra_Tracker
 {
     const INGEST_URL = 'https://ingest.usenotra.com/api/geo/ingest';
-    const ASSET_PATTERN = '/\.(css|js|mjs|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|mp4|webm|mp3|pdf|zip|xml)$/i';
+    const ASSET_PATTERN = '/\.(css|js|mjs|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|mp4|webm|mp3|pdf|zip)$/i';
+    const STORE_API_PREFIX = '/wp-json/wc/store/';
+    const JOURNEY_PARAM = 'ntr';
+    const JOURNEY_PATTERN = '/^[A-Za-z0-9_-]{8,32}$/';
+    const TRACING_HEADERS = array('HTTP_TRACEPARENT', 'HTTP_B3', 'HTTP_X_B3_TRACEID');
+    const PREFETCH_HEADERS = array('HTTP_SEC_PURPOSE', 'HTTP_PURPOSE', 'HTTP_X_MOZ');
 
     public static function register()
     {
@@ -45,7 +50,7 @@ final class Notra_Tracker
         if (!Notra_Options::is_tracking()) {
             return false;
         }
-        if (is_admin() || wp_doing_ajax() || wp_doing_cron() || (defined('REST_REQUEST') && REST_REQUEST) || (defined('WP_CLI') && WP_CLI)) {
+        if (is_admin() || wp_doing_ajax() || wp_doing_cron() || (defined('WP_CLI') && WP_CLI)) {
             return false;
         }
         $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))) : 'GET';
@@ -53,10 +58,17 @@ final class Notra_Tracker
             return false;
         }
         $path = (string) wp_parse_url(self::server('REQUEST_URI'), PHP_URL_PATH);
-        if (preg_match('/\/llms(-full)?\.txt$/', $path)) {
+        if (preg_match('/\/llms(-full)?\.txt$/', $path) || preg_match('#^/wp-sitemap[\w-]*\.xml$#', $path)) {
             return true;
         }
-        return !preg_match(self::ASSET_PATTERN, $path) && strpos($path, '/wp-') !== 0;
+        // AI shopping agents read products and prices through the Store API.
+        if (strpos($path, self::STORE_API_PREFIX) === 0) {
+            return Notra_Agents::looks_like_agent(self::server('HTTP_USER_AGENT'));
+        }
+        if ((defined('REST_REQUEST') && REST_REQUEST) || strpos($path, '/wp-') === 0) {
+            return false;
+        }
+        return !preg_match(self::ASSET_PATTERN, $path);
     }
 
     private static function server($key)
@@ -73,6 +85,43 @@ final class Notra_Tracker
         return self::server('HTTP_X_REAL_IP') !== '' ? self::server('HTTP_X_REAL_IP') : self::server('REMOTE_ADDR');
     }
 
+    /**
+     * The request headers Notra uses to spot agents that send a browser user agent.
+     */
+    private static function signals()
+    {
+        $prefetch = isset($_SERVER['HTTP_NEXT_ROUTER_PREFETCH']);
+        foreach (self::PREFETCH_HEADERS as $key) {
+            $prefetch = $prefetch || stripos(self::server($key), 'prefetch') !== false;
+        }
+        $tracing = false;
+        foreach (self::TRACING_HEADERS as $key) {
+            $tracing = $tracing || isset($_SERVER[$key]);
+        }
+        return array(
+            'clientHints' => isset($_SERVER['HTTP_SEC_CH_UA']),
+            'fetchMode' => self::server('HTTP_SEC_FETCH_MODE') !== '' ? self::server('HTTP_SEC_FETCH_MODE') : null,
+            'tracing' => $tracing,
+            'prefetch' => $prefetch,
+        );
+    }
+
+    private static function imitates_browser($user_agent, array $signals)
+    {
+        $user_agent = strtolower($user_agent);
+        if (strpos($user_agent, 'mozilla/') === false) {
+            return false;
+        }
+        $chromium = strpos($user_agent, 'chrome/') !== false || strpos($user_agent, 'edg/') !== false;
+        return ($chromium && !$signals['clientHints']) || $signals['fetchMode'] === null || $signals['tracing'];
+    }
+
+    public static function journey_id()
+    {
+        $value = isset($_GET[self::JOURNEY_PARAM]) ? sanitize_text_field(wp_unslash($_GET[self::JOURNEY_PARAM])) : '';
+        return preg_match(self::JOURNEY_PATTERN, $value) ? $value : '';
+    }
+
     public static function capture()
     {
         if (!self::should_capture()) {
@@ -81,10 +130,17 @@ final class Notra_Tracker
 
         $user_agent = self::server('HTTP_USER_AGENT');
         $referer = isset($_SERVER['HTTP_REFERER']) ? esc_url_raw(wp_unslash($_SERVER['HTTP_REFERER'])) : '';
+        $signals = self::signals();
         $flushed = function_exists('fastcgi_finish_request');
-        if (!$flushed && !Notra_Agents::looks_like_agent($user_agent) && Notra_Agents::source_from_referrer($referer) === null) {
+        // Without fastcgi_finish_request the send happens before the response ends, so only send what Notra can attribute.
+        $relevant = Notra_Agents::looks_like_agent($user_agent)
+            || Notra_Agents::source_from_referrer($referer) !== null
+            || self::journey_id() !== ''
+            || self::imitates_browser($user_agent, $signals);
+        if (!$flushed && !$relevant) {
             return;
         }
+        $country = strtoupper(self::server('HTTP_CF_IPCOUNTRY'));
 
         $payload = array_filter(array(
             'timestamp' => gmdate('c'),
@@ -96,6 +152,8 @@ final class Notra_Tracker
             'accept' => self::server('HTTP_ACCEPT'),
             'acceptLanguage' => self::server('HTTP_ACCEPT_LANGUAGE'),
             'status' => http_response_code() ?: 200,
+            'signals' => $signals,
+            'geo' => preg_match('/^[A-Z]{2}$/', $country) && $country !== 'XX' ? array('country' => $country) : null,
         ), function ($value) {
             return $value !== '' && $value !== null;
         });

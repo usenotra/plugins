@@ -24,7 +24,7 @@ Free, without an account:
 
 With a Notra account:
 
-* **AI traffic.** Logs AI crawler requests from your server and counts visits from AI assistants with notra.js.
+* **AI traffic.** Logs AI crawler and assistant requests from your server, including Store API reads, and counts visits from AI assistants with notra.js. Links in llms.txt and product Markdown served to an assistant carry a journey id, so a shopper who follows the link it cites joins the assistant's journey in Notra.
 * **AI visibility.** Shows how often each AI engine mentions your brand and cites your site.
 
 == External services ==
@@ -32,7 +32,7 @@ With a Notra account:
 When you connect a Notra account, this plugin talks to Notra (https://www.usenotra.com):
 
 * api.usenotra.com, to list projects, issue a tracking token and read your reports. Sent with your API key.
-* ingest.usenotra.com, for each storefront page request: URL, method, status, user agent, referrer, accept headers and IP address. Notra classifies the request and drops ordinary human visits without storing them. IP addresses are never stored.
+* ingest.usenotra.com, for each storefront page request: URL, method, status, user agent, referrer, accept headers, whether the browser sent client hints and fetch metadata, the visitor's country when Cloudflare provides it, and IP address. Notra classifies the request and drops ordinary human visits without storing them. IP addresses are never stored.
 * static.usenotra.com serves notra.js, which counts page views without cookies.
 
 Terms: https://www.usenotra.com/terms. Privacy: https://www.usenotra.com/privacy.

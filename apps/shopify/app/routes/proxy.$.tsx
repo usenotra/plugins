@@ -1,8 +1,10 @@
+import { isAiAgent, journeyIdFrom, tagAgentMarkdown } from "@notra-ecommerce/core/agent-journey";
 import { Effect } from "effect";
 import type { LoaderFunctionArgs } from "react-router";
 import { APP_PROXY_PREFIX, PRODUCT_MARKDOWN_PATH } from "../constants/notra";
 import { runWithAdmin } from "../runtime.server";
 import { renderLlmsTxt, renderProductMarkdown, trackAgentRequest } from "../services/agent-content.server";
+import { getShop } from "../services/shop.server";
 import { authenticate } from "../shopify.server";
 import { textResponse } from "../utils/text-response";
 
@@ -14,21 +16,35 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
 
   const path = params["*"] ?? "";
   const prefix = new URL(request.url).searchParams.get("path_prefix") ?? APP_PROXY_PREFIX;
+  const journeyId = journeyIdFrom(request.url);
 
   return runWithAdmin(
     admin,
     Effect.gen(function* () {
+      const record = yield* getShop(session.shop);
+      const tagLinks = Boolean(record?.trackingToken) && isAiAgent(request.headers.get("user-agent"));
+      const respond = (markdown: string, contentType: string) =>
+        tagLinks
+          ? textResponse(
+              tagAgentMarkdown(markdown, request.url, record?.primaryHost ?? session.shop),
+              contentType,
+              200,
+              true,
+            )
+          : textResponse(markdown, contentType);
+
       const handle = PRODUCT_MARKDOWN_PATH.exec(path)?.[1];
       const response =
         path === "llms.txt"
-          ? textResponse(yield* renderLlmsTxt(), "text/plain")
+          ? respond(yield* renderLlmsTxt(), "text/plain")
           : handle
             ? yield* Effect.map(renderProductMarkdown(handle), (markdown) =>
-                markdown ? textResponse(markdown, "text/markdown") : textResponse("Not found\n", "text/plain", 404),
+                markdown ? respond(markdown, "text/markdown") : textResponse("Not found\n", "text/plain", 404),
               )
             : textResponse("Not found\n", "text/plain", 404);
 
-      yield* trackAgentRequest(session.shop, request, `${prefix}/${path}`, response.status).pipe(Effect.ignore);
+      const storefrontPath = `${prefix}/${path}${journeyId ? `?ntr=${journeyId}` : ""}`;
+      yield* trackAgentRequest(session.shop, request, storefrontPath, response.status).pipe(Effect.ignore);
       return response;
     }),
   );

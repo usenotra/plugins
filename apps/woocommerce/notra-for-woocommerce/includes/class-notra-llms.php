@@ -60,7 +60,7 @@ final class Notra_Llms
                 $body = self::render();
                 set_transient(self::CACHE_KEY, $body, self::CACHE_TTL);
             }
-            self::send($body, 'text/plain');
+            self::send_for_requester($body, 'text/plain');
         }
 
         $slug = get_query_var('notra_product_md');
@@ -70,15 +70,49 @@ final class Notra_Llms
                 status_header(404);
                 self::send("Not found\n", 'text/plain');
             }
-            self::send($markdown, 'text/markdown');
+            self::send_for_requester($markdown, 'text/markdown');
         }
     }
 
-    private static function send($body, $content_type)
+    /**
+     * Agents get links that carry a Notra journey id, so a visit from the link they cite joins the agent's journey.
+     */
+    private static function send_for_requester($body, $content_type)
+    {
+        $user_agent = isset($_SERVER['HTTP_USER_AGENT']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])) : '';
+        if (!Notra_Options::is_tracking() || !Notra_Agents::looks_like_agent($user_agent)) {
+            self::send($body, $content_type);
+        }
+        $journey_id = Notra_Tracker::journey_id();
+        if ($journey_id === '') {
+            $journey_id = rtrim(strtr(base64_encode(random_bytes(12)), '+/', '-_'), '=');
+        }
+        self::send(self::tag_links($body, $journey_id), $content_type, true);
+    }
+
+    public static function tag_links($markdown, $journey_id)
+    {
+        $host = preg_quote((string) wp_parse_url(home_url(), PHP_URL_HOST), '#');
+        return (string) preg_replace_callback('#https?://' . $host . '(?::\d+)?(?:/[^\s)\]>"]*)?#i', function ($match) use ($journey_id) {
+            $url = $match[0];
+            if (preg_match('/[?&]ntr=/', $url)) {
+                return $url;
+            }
+            $hash = '';
+            $hash_at = strpos($url, '#');
+            if ($hash_at !== false) {
+                $hash = substr($url, $hash_at);
+                $url = substr($url, 0, $hash_at);
+            }
+            return $url . (strpos($url, '?') === false ? '?' : '&') . 'ntr=' . $journey_id . $hash;
+        }, $markdown);
+    }
+
+    private static function send($body, $content_type, $private = false)
     {
         header('Content-Type: ' . $content_type . '; charset=utf-8');
         header('X-Robots-Tag: noindex');
-        header('Cache-Control: public, max-age=900');
+        header($private ? 'Cache-Control: private, no-store' : 'Cache-Control: public, max-age=900');
         echo $body;
         exit;
     }

@@ -74,8 +74,8 @@ export const renderProductMarkdown = Effect.fn("AgentContent.productMarkdown")(f
     `- Price: from ${price.amount} ${price.currencyCode}`,
     product.vendor ? `- Brand: ${product.vendor}` : null,
     product.productType ? `- Category: ${product.productType}` : null,
-    `- Product page: ${productPageUrl(product, info.shop.primaryDomain.url)}`,
-    `- Store: ${info.shop.name} (${info.shop.primaryDomain.url})`,
+    `- Product page: [${product.title}](${productPageUrl(product, info.shop.primaryDomain.url)})`,
+    `- Store: [${info.shop.name}](${info.shop.primaryDomain.url})`,
   ].filter(Boolean);
 
   return `# ${product.title}\n\n${facts.join("\n")}\n\n${htmlToMarkdown(product.descriptionHtml)}\n`;
