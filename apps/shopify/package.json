@@ -16,7 +16,7 @@
     "shopify": "shopify",
     "prisma": "prisma",
     "graphql-codegen": "graphql-codegen",
-    "check-types": "react-router typegen && tsc --noEmit"
+    "check-types": "prisma generate && react-router typegen && tsc --noEmit"
   },
   "dependencies": {
     "@notra-ecommerce/core": "workspace:*",

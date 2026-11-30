@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData } from "react-router";
@@ -5,6 +6,7 @@ import { ReadinessView } from "../components/readiness-view";
 import { runApp, runWithAdmin } from "../runtime.server";
 import { latestReadinessReport, runBlogScan } from "../services/scans.server";
 import { authenticate } from "../shopify.server";
+import { errorMessage } from "../utils/error-message";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -13,9 +15,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
-  return {
-    latest: { report: await runWithAdmin(admin, runBlogScan(session.shop)), createdAt: new Date().toISOString() },
-  };
+  return runWithAdmin(
+    admin,
+    runBlogScan(session.shop).pipe(
+      Effect.map((report) => ({ latest: { report, createdAt: new Date().toISOString() }, error: null })),
+      Effect.catch((error) => Effect.succeed({ latest: null, error: errorMessage(error) })),
+    ),
+  );
 };
 
 export default function BlogReadiness() {
@@ -28,11 +34,12 @@ export default function BlogReadiness() {
       <s-button
         slot="primary-action"
         variant="primary"
-        loading={fetcher.state !== "idle"}
+        {...(fetcher.state !== "idle" ? { loading: true } : {})}
         onClick={() => fetcher.submit({}, { method: "POST" })}
       >
         {latest ? "Scan again" : "Scan blog"}
       </s-button>
+      {fetcher.data?.error ? <s-banner tone="critical">{fetcher.data.error}</s-banner> : null}
       {latest ? (
         <ReadinessView
           report={latest.report}

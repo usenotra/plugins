@@ -7,6 +7,7 @@ import { APP_PROXY_PREFIX } from "../constants/notra";
 import { LLMS_ARTICLE_LIMIT, LLMS_PRODUCT_LIMIT } from "../constants/shopify";
 import { Crypto } from "./crypto.server";
 import { getShop } from "./shop.server";
+import { isPublishedOnline, productPageUrl } from "../utils/product";
 import { getProductByHandle, getShopInfo, getStoreIndex, listArticles, listProducts } from "./shopify-admin.server";
 
 export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
@@ -31,13 +32,11 @@ export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
       },
       {
         title: "Products",
-        links: products
-          .filter((product) => product.onlineStoreUrl)
-          .map((product) => ({
-            title: product.title,
-            url: `${base}${APP_PROXY_PREFIX}/products/${product.handle}.md`,
-            description: `${product.priceRangeV2.minVariantPrice.amount} ${product.priceRangeV2.minVariantPrice.currencyCode}. ${htmlToMarkdown(product.descriptionHtml)}`,
-          })),
+        links: products.filter(isPublishedOnline).map((product) => ({
+          title: product.title,
+          url: `${base}${APP_PROXY_PREFIX}/products/${product.handle}.md`,
+          description: `${product.priceRangeV2.minVariantPrice.amount} ${product.priceRangeV2.minVariantPrice.currencyCode}. ${htmlToMarkdown(product.descriptionHtml)}`,
+        })),
       },
       {
         title: "Guides and articles",
@@ -67,7 +66,7 @@ export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
 
 export const renderProductMarkdown = Effect.fn("AgentContent.productMarkdown")(function* (handle: string) {
   const [info, product] = yield* Effect.all([getShopInfo, getProductByHandle(handle)], { concurrency: 2 });
-  if (!product?.onlineStoreUrl) {
+  if (!product || !isPublishedOnline(product)) {
     return null;
   }
   const price = product.priceRangeV2.minVariantPrice;
@@ -75,7 +74,7 @@ export const renderProductMarkdown = Effect.fn("AgentContent.productMarkdown")(f
     `- Price: from ${price.amount} ${price.currencyCode}`,
     product.vendor ? `- Brand: ${product.vendor}` : null,
     product.productType ? `- Category: ${product.productType}` : null,
-    `- Product page: ${product.onlineStoreUrl}`,
+    `- Product page: ${productPageUrl(product, info.shop.primaryDomain.url)}`,
     `- Store: ${info.shop.name} (${info.shop.primaryDomain.url})`,
   ].filter(Boolean);
 

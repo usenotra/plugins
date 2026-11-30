@@ -2,21 +2,14 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { Effect, Schema } from "effect";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, useActionData, useLoaderData, useNavigation } from "react-router";
-import { LLMS_TXT_PATH, NOTRA_APP_URL } from "../constants/notra";
+import { LLMS_TXT_PROXY_PATH, NOTRA_APP_URL } from "../constants/notra";
 import { InvalidForm } from "../errors";
 import { runApp, runWithAdmin } from "../runtime.server";
 import { SettingsIntent } from "../schemas/forms";
-import {
-  disconnectNotra,
-  getShop,
-  publishLlmsTxt,
-  saveApiKey,
-  selectProject,
-  unpublishLlmsTxt,
-  workspaceForShop,
-} from "../services/shop.server";
+import { disconnectNotra, getShop, saveApiKey, selectProject, workspaceForShop } from "../services/shop.server";
 import { authenticate } from "../shopify.server";
 import { errorMessage } from "../utils/error-message";
+import { themeEditorUrl } from "../utils/theme-editor";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -38,7 +31,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     organizationName: record?.organizationName ?? null,
     projectId: record?.projectId ?? null,
     webAnalytics: Boolean(record?.webKey),
-    llmsPublished: Boolean(record?.llmsRedirectId),
     primaryHost: record?.primaryHost ?? null,
     projects,
   };
@@ -65,14 +57,6 @@ const handleIntent = Effect.fn("Settings.handleIntent")(function* (shop: string,
       yield* disconnectNotra(shop);
       return "Disconnected from Notra.";
     }
-    case "publish-llms": {
-      yield* publishLlmsTxt(shop);
-      return "llms.txt is live.";
-    }
-    case "unpublish-llms": {
-      yield* unpublishLlmsTxt(shop);
-      return "llms.txt is no longer published.";
-    }
   }
 });
 
@@ -93,7 +77,8 @@ export default function Settings() {
   const result = useActionData<typeof action>();
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
-  const themeEditorUrl = `https://${data.shop}/admin/themes/current/editor?context=apps&activateAppId=${data.apiKeyEnv}/notra-tracker`;
+  const catalogUrl = `https://${data.primaryHost ?? data.shop}${LLMS_TXT_PROXY_PATH}`;
+  const editorUrl = themeEditorUrl(data.shop, data.apiKeyEnv);
 
   return (
     <s-page heading="Settings">
@@ -115,7 +100,7 @@ export default function Settings() {
                   ))}
                   <s-option value="new">Create a new project for this store</s-option>
                 </s-select>
-                <s-button type="submit" variant="primary" loading={busy}>
+                <s-button type="submit" variant="primary" {...(busy ? { loading: true } : {})}>
                   {data.projectId ? "Switch project" : "Start tracking"}
                 </s-button>
               </s-stack>
@@ -144,7 +129,7 @@ export default function Settings() {
                 name="organizationId"
                 details="Only needed when the key belongs to more than one workspace."
               />
-              <s-button type="submit" variant="primary" loading={busy}>
+              <s-button type="submit" variant="primary" {...(busy ? { loading: true } : {})}>
                 Connect
               </s-button>
             </s-stack>
@@ -158,23 +143,20 @@ export default function Settings() {
             ? "Turn on the Notra app embed in your theme to count visits from ChatGPT, Perplexity and other assistants."
             : "Connect a project first. The app embed then loads notra.js with your project's public key."}
         </s-paragraph>
-        <s-button href={themeEditorUrl} target="_top" disabled={!data.webAnalytics}>
+        <s-button href={editorUrl} target="_top" {...(!data.webAnalytics ? { disabled: true } : {})}>
           Open theme editor
         </s-button>
       </s-section>
 
       <s-section heading="llms.txt">
         <s-paragraph>
-          {data.llmsPublished
-            ? `Live at https://${data.primaryHost ?? data.shop}${LLMS_TXT_PATH}. It lists your collections, products, articles and policies, and links to a Markdown version of every product.`
-            : "Publish an llms.txt that points AI agents to your collections, products, guides and policies. Notra keeps it in sync with your catalog."}
+          Shopify serves /llms.txt for your store with instructions for shopping agents. Notra adds a Markdown catalog
+          of your collections, products, articles and policies, with a Markdown page for every product. Link to it from
+          your pages or share it with the assistants you work with.
         </s-paragraph>
-        <Form method="post">
-          <input type="hidden" name="intent" value={data.llmsPublished ? "unpublish-llms" : "publish-llms"} />
-          <s-button type="submit" loading={busy} variant={data.llmsPublished ? "secondary" : "primary"}>
-            {data.llmsPublished ? "Unpublish" : "Publish llms.txt"}
-          </s-button>
-        </Form>
+        <s-link href={catalogUrl} target="_blank">
+          {catalogUrl}
+        </s-link>
       </s-section>
     </s-page>
   );

@@ -4,13 +4,7 @@ import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra";
 import { ProjectNotFound, ShopNotConnected } from "../errors";
 import { Crypto } from "./crypto.server";
 import { Database } from "./database.server";
-import {
-  deleteRedirect,
-  deleteTrackerMetafield,
-  ensureLlmsRedirect,
-  getShopInfo,
-  setTrackerMetafield,
-} from "./shopify-admin.server";
+import { deleteTrackerMetafield, getShopInfo, setTrackerMetafield } from "./shopify-admin.server";
 
 const CLEARED_CONNECTION = {
   notraApiKey: null,
@@ -103,26 +97,6 @@ export const selectProject = Effect.fn("Shop.selectProject")(function* (shop: st
   );
 
   return { project, domains, webAnalytics: Boolean(ingest.webKey) };
-});
-
-export const publishLlmsTxt = Effect.fn("Shop.publishLlmsTxt")(function* (shop: string) {
-  const db = yield* Database;
-  const [redirectId, info] = yield* Effect.all([ensureLlmsRedirect(), getShopInfo], { concurrency: 2 });
-  const data = { llmsRedirectId: redirectId, primaryHost: info.shop.primaryDomain.host };
-  yield* db.use("shop.upsert", (client) =>
-    client.shop.upsert({ where: { shop }, create: { shop, ...data }, update: data }),
-  );
-});
-
-export const unpublishLlmsTxt = Effect.fn("Shop.unpublishLlmsTxt")(function* (shop: string) {
-  const record = yield* getShop(shop);
-  const redirectId = record?.llmsRedirectId;
-  if (!redirectId) {
-    return;
-  }
-  const db = yield* Database;
-  yield* deleteRedirect(redirectId).pipe(Effect.ignore);
-  yield* db.use("shop.update", (client) => client.shop.update({ where: { shop }, data: { llmsRedirectId: null } }));
 });
 
 export const disconnectNotra = Effect.fn("Shop.disconnect")(function* (shop: string) {

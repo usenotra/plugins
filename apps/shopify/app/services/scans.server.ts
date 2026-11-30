@@ -1,11 +1,12 @@
 import { CrawlChecker } from "@notra-ecommerce/core/crawl";
 import type { CrawlReport, CrawlSamplePage } from "@notra-ecommerce/core/types/crawl";
 import { Effect, Option, Schema } from "effect";
-import { LLMS_TXT_PATH, SHOPIFY_PASSWORD_MARKERS } from "../constants/notra";
+import { SHOPIFY_PASSWORD_MARKERS } from "../constants/notra";
 import { ARTICLE_SCAN_LIMIT, PRODUCT_SCAN_LIMIT } from "../constants/shopify";
 import { StoredCrawlReport, StoredReadinessReport } from "../schemas/reports";
 import type { ReadinessReport } from "../types/readiness";
 import type { ScanKind } from "../types/scans";
+import { isPublishedOnline, productPageUrl } from "../utils/product";
 import { articleReport, productReport } from "../utils/readiness";
 import { Database } from "./database.server";
 import { getShopInfo, listArticles, listProducts } from "./shopify-admin.server";
@@ -54,10 +55,10 @@ export const runStoreCrawlCheck = Effect.fn("Scans.crawl")(function* (shop: stri
   const article = articles.find((candidate) => candidate.isPublished);
 
   const samplePages: Array<CrawlSamplePage> = [];
-  if (product?.onlineStoreUrl) {
+  if (product && isPublishedOnline(product)) {
     samplePages.push({
       label: "Product page",
-      url: product.onlineStoreUrl,
+      url: productPageUrl(product, baseUrl),
       expectText: product.title,
       expectSchemaType: "Product",
     });
@@ -74,7 +75,6 @@ export const runStoreCrawlCheck = Effect.fn("Scans.crawl")(function* (shop: stri
   const report = yield* checker.run({
     baseUrl,
     samplePages,
-    llmsTxtUrl: `${baseUrl}${LLMS_TXT_PATH}`,
     passwordMarkers: SHOPIFY_PASSWORD_MARKERS,
   });
   yield* saveReport(shop, "crawl", report);

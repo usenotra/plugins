@@ -37,7 +37,6 @@ model Shop {
   trackingToken    String?
   webKey           String?
   primaryHost      String?
-  llmsRedirectId   String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }

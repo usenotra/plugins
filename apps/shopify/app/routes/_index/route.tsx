@@ -30,7 +30,7 @@ export default function App() {
             <label className={styles.label}>
               <span>Shop domain</span>
               <input className={styles.input} type="text" name="shop" />
-              <span>e.g: my-shop-domain.myshopify.com</span>
+              <span>For example my-shop-domain.myshopify.com</span>
             </label>
             <button className={styles.button} type="submit">
               Log in
@@ -39,15 +39,15 @@ export default function App() {
         )}
         <ul className={styles.list}>
           <li>
-            <strong>AI crawlability</strong>. Check whether GPTBot, ClaudeBot, PerplexityBot and other AI agents can
-            read your store.
+            <strong>AI crawlability</strong>Check whether GPTBot, ClaudeBot, PerplexityBot and other AI agents can read
+            your store.
           </li>
           <li>
-            <strong>Product and blog readiness</strong>. Find the products and articles that AI answers can&apos;t quote
+            <strong>Product and blog readiness</strong>Find the products and articles that AI answers can&apos;t quote
             yet.
           </li>
           <li>
-            <strong>AI traffic and revenue</strong>. Track AI crawlers, visits from AI assistants and the orders they
+            <strong>AI traffic and revenue</strong>Track AI crawlers, visits from AI assistants and the orders they
             bring in.
           </li>
         </ul>

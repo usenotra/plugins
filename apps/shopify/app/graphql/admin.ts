@@ -20,6 +20,7 @@ const PRODUCT_FIELDS = `#graphql
     productType
     vendor
     onlineStoreUrl
+    publishedAt
     seo { title description }
     priceRangeV2 { minVariantPrice { amount currencyCode } }
     media(first: 10) { nodes { alt mediaContentType } }
@@ -30,7 +31,7 @@ const PRODUCT_FIELDS = `#graphql
 export const PRODUCTS_QUERY = `#graphql
   ${PRODUCT_FIELDS}
   query NotraProducts($first: Int!, $after: String) {
-    products(first: $first, after: $after, query: "status:active", sortKey: UPDATED_AT, reverse: true) {
+    products(first: $first, after: $after, query: "status:active AND gift_card:false", sortKey: UPDATED_AT, reverse: true) {
       nodes { ...NotraProductFields }
       pageInfo { hasNextPage endCursor }
     }
@@ -99,26 +100,5 @@ export const METAFIELDS_SET_MUTATION = `#graphql
 export const METAFIELDS_DELETE_MUTATION = `#graphql
   mutation NotraMetafieldsDelete($metafields: [MetafieldIdentifierInput!]!) {
     metafieldsDelete(metafields: $metafields) { userErrors { field message } }
-  }
-`;
-
-export const URL_REDIRECTS_QUERY = `#graphql
-  query NotraUrlRedirects($query: String!) {
-    urlRedirects(first: 5, query: $query) { nodes { id path target } }
-  }
-`;
-
-export const URL_REDIRECT_CREATE_MUTATION = `#graphql
-  mutation NotraUrlRedirectCreate($urlRedirect: UrlRedirectInput!) {
-    urlRedirectCreate(urlRedirect: $urlRedirect) {
-      urlRedirect { id }
-      userErrors { field message }
-    }
-  }
-`;
-
-export const URL_REDIRECT_DELETE_MUTATION = `#graphql
-  mutation NotraUrlRedirectDelete($id: ID!) {
-    urlRedirectDelete(id: $id) { userErrors { field message } }
   }
 `;

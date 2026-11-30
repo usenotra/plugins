@@ -1,12 +1,7 @@
 import type { NotraTrackerConfig } from "@notra-ecommerce/core/types/notra";
 import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { Context, Effect, Schema } from "effect";
-import {
-  APP_METAFIELD_NAMESPACE,
-  APP_METAFIELD_TRACKER_KEY,
-  LLMS_TXT_PATH,
-  LLMS_TXT_PROXY_PATH,
-} from "../constants/notra";
+import { APP_METAFIELD_NAMESPACE, APP_METAFIELD_TRACKER_KEY } from "../constants/notra";
 import { GRAPHQL_PAGE_SIZE } from "../constants/shopify";
 import { ShopifyGraphqlError } from "../errors";
 import {
@@ -17,9 +12,6 @@ import {
   PRODUCTS_QUERY,
   SHOP_INFO_QUERY,
   STORE_INDEX_QUERY,
-  URL_REDIRECT_CREATE_MUTATION,
-  URL_REDIRECT_DELETE_MUTATION,
-  URL_REDIRECTS_QUERY,
 } from "../graphql/admin";
 import {
   ArticlesPage,
@@ -30,9 +22,6 @@ import {
   ProductsPage,
   ShopInfo,
   StoreIndex,
-  UrlRedirectCreate,
-  UrlRedirectDelete,
-  UrlRedirects,
 } from "../schemas/shopify";
 import type { ArticleNodeData, ProductNodeData } from "../types/shopify";
 
@@ -141,28 +130,4 @@ export const deleteTrackerMetafield = Effect.fn("ShopifyAdmin.deleteTrackerMetaf
     metafields: [{ ownerId: appInstallationId, namespace: APP_METAFIELD_NAMESPACE, key: APP_METAFIELD_TRACKER_KEY }],
   });
   yield* assertNoUserErrors("metafieldsDelete", result.metafieldsDelete.userErrors);
-});
-
-export const ensureLlmsRedirect = Effect.fn("ShopifyAdmin.ensureLlmsRedirect")(function* () {
-  const existing = yield* adminQuery("urlRedirects", URL_REDIRECTS_QUERY, UrlRedirects, {
-    query: `path:${LLMS_TXT_PATH}`,
-  });
-  const match = existing.urlRedirects.nodes.find((node) => node.path === LLMS_TXT_PATH);
-  if (match) {
-    return match.id;
-  }
-  const result = yield* adminQuery("urlRedirectCreate", URL_REDIRECT_CREATE_MUTATION, UrlRedirectCreate, {
-    urlRedirect: { path: LLMS_TXT_PATH, target: LLMS_TXT_PROXY_PATH },
-  });
-  yield* assertNoUserErrors("urlRedirectCreate", result.urlRedirectCreate.userErrors);
-  const id = result.urlRedirectCreate.urlRedirect?.id;
-  if (!id) {
-    return yield* new ShopifyGraphqlError({ operation: "urlRedirectCreate", message: "No redirect returned" });
-  }
-  return id;
-});
-
-export const deleteRedirect = Effect.fn("ShopifyAdmin.deleteRedirect")(function* (id: string) {
-  const result = yield* adminQuery("urlRedirectDelete", URL_REDIRECT_DELETE_MUTATION, UrlRedirectDelete, { id });
-  yield* assertNoUserErrors("urlRedirectDelete", result.urlRedirectDelete.userErrors);
 });

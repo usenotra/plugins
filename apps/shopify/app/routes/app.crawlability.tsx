@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData } from "react-router";
@@ -6,6 +7,7 @@ import { PURPOSE_LABELS, STATUS_BADGES } from "../constants/ui";
 import { runApp, runWithAdmin } from "../runtime.server";
 import { latestCrawlReport, runStoreCrawlCheck } from "../services/scans.server";
 import { authenticate } from "../shopify.server";
+import { errorMessage } from "../utils/error-message";
 import { formatDate } from "../utils/format";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -15,7 +17,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
-  return { report: await runWithAdmin(admin, runStoreCrawlCheck(session.shop)) };
+  return runWithAdmin(
+    admin,
+    runStoreCrawlCheck(session.shop).pipe(
+      Effect.map((report) => ({ report, error: null })),
+      Effect.catch((error) => Effect.succeed({ report: null, error: errorMessage(error) })),
+    ),
+  );
 };
 
 export default function Crawlability() {
@@ -23,17 +31,19 @@ export default function Crawlability() {
   const fetcher = useFetcher<typeof action>();
   const report = fetcher.data?.report ?? loaderData.report;
   const running = fetcher.state !== "idle";
+  const passwordProtected = report?.agents.some((agent) => agent.live?.reason === "Password page") ?? false;
 
   return (
     <s-page heading="Can AI crawl your store?">
       <s-button
         slot="primary-action"
         variant="primary"
-        loading={running}
+        {...(running ? { loading: true } : {})}
         onClick={() => fetcher.submit({}, { method: "POST" })}
       >
         {report ? "Check again" : "Run check"}
       </s-button>
+      {fetcher.data?.error ? <s-banner tone="critical">{fetcher.data.error}</s-banner> : null}
 
       {!report ? (
         <s-section>
@@ -44,6 +54,12 @@ export default function Crawlability() {
         </s-section>
       ) : (
         <>
+          {passwordProtected ? (
+            <s-banner tone="warning" heading="Your storefront is password protected">
+              AI agents only see the password page, so every live request below is blocked. Remove the password in
+              Online Store preferences when the store goes live, then run the check again.
+            </s-banner>
+          ) : null}
           <s-section heading="Result">
             <s-stack direction="inline" gap="base" alignItems="center">
               <ScoreBadge score={report.score} />
@@ -103,7 +119,7 @@ export default function Crawlability() {
             </s-table>
           </s-section>
 
-          <s-section slot="aside" heading="About this check">
+          <s-section heading="About this check">
             <s-paragraph>
               Live requests come from Notra&apos;s servers with each crawler&apos;s user agent. A firewall that verifies
               crawler IP ranges can treat them differently from the real crawler, so a block here is worth checking but

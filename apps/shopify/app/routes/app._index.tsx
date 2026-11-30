@@ -12,6 +12,7 @@ import { getShop, workspaceForShop } from "../services/shop.server";
 import { authenticate } from "../shopify.server";
 import { errorMessage } from "../utils/error-message";
 import { formatMoney, formatNumber, formatPercent } from "../utils/format";
+import { themeEditorUrl } from "../utils/theme-editor";
 
 const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string) {
   const { record, workspace } = yield* workspaceForShop(shop);
@@ -52,7 +53,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     connected: Boolean(data.record?.projectId),
     projectName: data.record?.projectName ?? null,
-    llmsPublished: Boolean(data.record?.llmsRedirectId),
+    editorUrl: themeEditorUrl(shop, process.env.SHOPIFY_API_KEY ?? ""),
     scores: {
       crawl: data.crawl?.score ?? null,
       products: data.products?.score ?? null,
@@ -117,41 +118,43 @@ export default function Overview() {
       </s-section>
 
       {traffic ? (
-        <s-section heading={`AI traffic, last 30 days`}>
-          <s-grid gridTemplateColumns="1fr 1fr 1fr" gap="base">
-            <s-box padding="base" border="base" borderRadius="base">
-              <s-text color="subdued">AI crawler requests</s-text>
-              <s-heading>{formatNumber(traffic.totals.crawler)}</s-heading>
-            </s-box>
-            <s-box padding="base" border="base" borderRadius="base">
-              <s-text color="subdued">Read live for answers</s-text>
-              <s-heading>{formatNumber(traffic.totals.cited)}</s-heading>
-            </s-box>
-            <s-box padding="base" border="base" borderRadius="base">
-              <s-text color="subdued">Visits from assistants</s-text>
-              <s-heading>{formatNumber(traffic.totals.aiReferral)}</s-heading>
-            </s-box>
-          </s-grid>
-          {traffic.sources.length > 0 ? (
-            <s-table>
-              <s-table-header-row>
-                <s-table-header listSlot="primary">Source</s-table-header>
-                <s-table-header>Type</s-table-header>
-                <s-table-header format="numeric">Requests</s-table-header>
-                <s-table-header format="numeric">Pages</s-table-header>
-              </s-table-header-row>
-              <s-table-body>
-                {traffic.sources.slice(0, 10).map((source) => (
-                  <s-table-row key={`${source.source}-${source.agent}-${source.visitorType}`}>
-                    <s-table-cell>{source.agent || source.source}</s-table-cell>
-                    <s-table-cell>{source.visitorType === "crawler" ? "Crawler" : "Referral"}</s-table-cell>
-                    <s-table-cell>{formatNumber(source.visits)}</s-table-cell>
-                    <s-table-cell>{formatNumber(source.paths)}</s-table-cell>
-                  </s-table-row>
-                ))}
-              </s-table-body>
-            </s-table>
-          ) : null}
+        <s-section heading="AI traffic, last 30 days">
+          <s-stack direction="block" gap="base">
+            <s-grid gridTemplateColumns="1fr 1fr 1fr" gap="base">
+              <s-box padding="base" border="base" borderRadius="base">
+                <s-text color="subdued">AI crawler requests</s-text>
+                <s-heading>{formatNumber(traffic.totals.crawler)}</s-heading>
+              </s-box>
+              <s-box padding="base" border="base" borderRadius="base">
+                <s-text color="subdued">Read live for answers</s-text>
+                <s-heading>{formatNumber(traffic.totals.cited)}</s-heading>
+              </s-box>
+              <s-box padding="base" border="base" borderRadius="base">
+                <s-text color="subdued">Visits from assistants</s-text>
+                <s-heading>{formatNumber(traffic.totals.aiReferral)}</s-heading>
+              </s-box>
+            </s-grid>
+            {traffic.sources.length > 0 ? (
+              <s-table>
+                <s-table-header-row>
+                  <s-table-header listSlot="primary">Source</s-table-header>
+                  <s-table-header>Type</s-table-header>
+                  <s-table-header format="numeric">Requests</s-table-header>
+                  <s-table-header format="numeric">Pages</s-table-header>
+                </s-table-header-row>
+                <s-table-body>
+                  {traffic.sources.slice(0, 10).map((source) => (
+                    <s-table-row key={`${source.source}-${source.agent}-${source.visitorType}`}>
+                      <s-table-cell>{source.agent || source.source}</s-table-cell>
+                      <s-table-cell>{source.visitorType === "crawler" ? "Crawler" : "Referral"}</s-table-cell>
+                      <s-table-cell>{formatNumber(source.visits)}</s-table-cell>
+                      <s-table-cell>{formatNumber(source.paths)}</s-table-cell>
+                    </s-table-row>
+                  ))}
+                </s-table-body>
+              </s-table>
+            ) : null}
+          </s-stack>
         </s-section>
       ) : null}
 
@@ -196,12 +199,17 @@ export default function Overview() {
       </s-section>
 
       <s-section slot="aside" heading="Setup">
-        <s-unordered-list>
-          <s-list-item>{data.connected ? `Tracking ${data.projectName}` : "Connect a Notra project"}</s-list-item>
-          <s-list-item>{data.llmsPublished ? "llms.txt is live" : "Publish llms.txt"}</s-list-item>
-          <s-list-item>Turn on the Notra app embed</s-list-item>
-        </s-unordered-list>
-        <s-button href="/app/settings">Settings</s-button>
+        <s-stack direction="block" gap="base">
+          <s-unordered-list>
+            <s-list-item>{data.connected ? `Tracking ${data.projectName}` : "Connect a Notra project"}</s-list-item>
+            <s-list-item>
+              <s-link href={data.editorUrl} target="_top">
+                Turn on the Notra app embed
+              </s-link>
+            </s-list-item>
+          </s-unordered-list>
+          <s-button href="/app/settings">Settings</s-button>
+        </s-stack>
       </s-section>
 
       {data.connected ? (

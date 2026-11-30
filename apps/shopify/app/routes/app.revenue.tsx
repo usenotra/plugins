@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData } from "react-router";
@@ -5,6 +6,7 @@ import { ATTRIBUTION_SUMMARY_DAYS, ORDER_BACKFILL_DAYS } from "../constants/shop
 import { runApp, runWithAdmin } from "../runtime.server";
 import { attributionSummary, backfillOrders } from "../services/attribution.server";
 import { authenticate } from "../shopify.server";
+import { errorMessage } from "../utils/error-message";
 import { formatDate, formatMoney } from "../utils/format";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -14,7 +16,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
-  return { backfill: await runWithAdmin(admin, backfillOrders(session.shop)) };
+  return runWithAdmin(
+    admin,
+    backfillOrders(session.shop).pipe(
+      Effect.map((backfill) => ({ backfill, error: null })),
+      Effect.catch((error) => Effect.succeed({ backfill: null, error: errorMessage(error) })),
+    ),
+  );
 };
 
 export default function Revenue() {
@@ -26,12 +34,13 @@ export default function Revenue() {
     <s-page heading="Revenue from AI assistants">
       <s-button
         slot="primary-action"
-        loading={fetcher.state !== "idle"}
+        {...(fetcher.state !== "idle" ? { loading: true } : {})}
         onClick={() => fetcher.submit({}, { method: "POST" })}
       >
         {`Import last ${ORDER_BACKFILL_DAYS} days`}
       </s-button>
 
+      {fetcher.data?.error ? <s-banner tone="critical">{fetcher.data.error}</s-banner> : null}
       {fetcher.data?.backfill ? (
         <s-banner tone="success">
           {`Checked ${fetcher.data.backfill.scanned} orders and found ${fetcher.data.backfill.attributed} from AI assistants.`}

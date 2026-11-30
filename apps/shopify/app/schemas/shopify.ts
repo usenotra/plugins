@@ -33,6 +33,7 @@ export const ProductNode = Schema.Struct({
   productType: Schema.String,
   vendor: Schema.String,
   onlineStoreUrl: Schema.NullOr(Schema.String),
+  publishedAt: Schema.NullOr(Schema.String),
   seo: Schema.Struct({ title: Schema.NullOr(Schema.String), description: Schema.NullOr(Schema.String) }),
   priceRangeV2: Schema.Struct({ minVariantPrice: Money }),
   media: Schema.Struct({
@@ -99,21 +100,6 @@ export const OrdersPage = Schema.Struct({
 
 export const MetafieldsSet = Schema.Struct({ metafieldsSet: Schema.Struct({ userErrors: UserErrors }) });
 export const MetafieldsDelete = Schema.Struct({ metafieldsDelete: Schema.Struct({ userErrors: UserErrors }) });
-
-export const UrlRedirects = Schema.Struct({
-  urlRedirects: Schema.Struct({
-    nodes: Schema.Array(Schema.Struct({ id: Schema.String, path: Schema.String, target: Schema.String })),
-  }),
-});
-
-export const UrlRedirectCreate = Schema.Struct({
-  urlRedirectCreate: Schema.Struct({
-    urlRedirect: Schema.NullOr(Schema.Struct({ id: Schema.String })),
-    userErrors: UserErrors,
-  }),
-});
-
-export const UrlRedirectDelete = Schema.Struct({ urlRedirectDelete: Schema.Struct({ userErrors: UserErrors }) });
 
 export const OrderWebhook = Schema.Struct({
   id: Schema.Union([Schema.Number, Schema.String]),

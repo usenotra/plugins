@@ -1,4 +1,5 @@
 import type { ReadinessCheck, ReadinessItem, ReadinessReport } from "../types/readiness";
+import { isPublishedOnline } from "./product";
 import type { ArticleNodeData, ProductNodeData } from "../types/shopify";
 import { countTags, stripHtml, wordCount } from "@notra-ecommerce/core/html-text";
 
@@ -79,7 +80,7 @@ export function productChecks(product: ProductNodeData): ReadinessCheck[] {
     {
       id: "published",
       label: "Published to the online store",
-      passed: Boolean(product.onlineStoreUrl),
+      passed: isPublishedOnline(product),
       weight: 2,
       fix: "Publish the product to the Online Store sales channel so crawlers can reach it.",
     },

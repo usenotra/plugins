@@ -31,7 +31,7 @@
       "url": {{ shop.url | json }},
       "potentialAction": {
         "@type": "SearchAction",
-        "target": {{ shop.url | append: '/search?q={search_term_string}' | json }},
+        "target": "{{ shop.url }}/search?q={search_term_string}",
         "query-input": "required name=search_term_string"
       }
     }
@@ -51,8 +51,8 @@
       "type": "checkbox",
       "id": "organization_schema",
       "label": "Add Organization and WebSite schema",
-      "info": "Turn off if your theme already outputs Organization JSON-LD.",
-      "default": true
+      "info": "Most themes already output Organization JSON-LD. Turn this on only if yours doesn't.",
+      "default": false
     },
     {
       "type": "image_picker",
