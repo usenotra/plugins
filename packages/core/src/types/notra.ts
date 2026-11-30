@@ -5,6 +5,8 @@ import type {
   GetGeoSettingsResult,
   GetGeoTrafficOverviewResult,
   GetGeoVisibilityOverviewResult,
+  GetGeoWebAnalyticsBreakdownsResult,
+  GetGeoWebAnalyticsResult,
   IssueGeoIngestTokenResult,
   ListPostsParams,
   ListPostsResult,
@@ -24,6 +26,8 @@ export type NotraIngestSetup = GetGeoIngestSetupResult;
 export type NotraIngestToken = IssueGeoIngestTokenResult;
 export type NotraTrafficOverview = GetGeoTrafficOverviewResult;
 export type NotraVisibilityOverview = GetGeoVisibilityOverviewResult;
+export type NotraWebAnalytics = GetGeoWebAnalyticsResult;
+export type NotraWebAnalyticsBreakdowns = GetGeoWebAnalyticsBreakdownsResult;
 export type GeoRequestPayload = SdkGeoRequestPayload;
 
 export interface NotraCredentials {

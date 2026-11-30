@@ -4,6 +4,8 @@ export type {
   GetGeoSettingsResult,
   GetGeoTrafficOverviewResult,
   GetGeoVisibilityOverviewResult,
+  GetGeoWebAnalyticsBreakdownsResult,
+  GetGeoWebAnalyticsResult,
   IssueGeoIngestTokenResult,
   ListPostsParams,
   ListPostsResult,

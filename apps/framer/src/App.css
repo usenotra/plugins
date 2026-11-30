@@ -372,3 +372,77 @@ button.danger {
   margin-top: auto;
   color: var(--framer-color-text-danger, #e5484d);
 }
+
+.tab {
+  padding: 0 4px;
+  font-size: 0.9em;
+}
+
+.change {
+  font-size: 0.8em;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.change-up {
+  color: #1a7f37;
+}
+
+.change-down {
+  color: #cf222e;
+}
+
+.change-flat {
+  color: var(--framer-color-text-tertiary);
+}
+
+.chart {
+  display: block;
+  fill: var(--framer-color-tint);
+}
+
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.breakdown li {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  padding: 0 6px;
+}
+
+.breakdown-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background-color: var(--framer-color-bg-tertiary);
+  border-radius: 4px;
+}
+
+.breakdown-label,
+.breakdown-value {
+  position: relative;
+}
+
+.breakdown-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breakdown-label.ai {
+  color: var(--framer-color-tint);
+}
+
+.breakdown-value {
+  color: var(--framer-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}

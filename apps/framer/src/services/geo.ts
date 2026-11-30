@@ -6,7 +6,7 @@ import { Context, Effect, Layer, Option } from "effect";
 import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra";
 import { TRACKER_LOCATION } from "../constants/plugin";
 import { type FramerError, type NotConnected, ProjectNotFound, TrackingUnavailable } from "../errors";
-import type { ConnectProjectResult, GeoReport } from "../types/geo";
+import type { ConnectProjectResult, GeoReport, WebAnalyticsReport } from "../types/geo";
 import type { ReadinessArticle, ReadinessCollectionOption, ReadinessReport } from "../types/readiness";
 import type { GeoConfig } from "../types/storage";
 import { buildReadinessReport } from "../utils/readiness";
@@ -47,6 +47,7 @@ export class Geo extends Context.Service<
     readonly removeTracker: Effect.Effect<void, FramerError>;
     readonly disconnect: Effect.Effect<void, FramerError>;
     readonly report: Effect.Effect<Option.Option<GeoReport>, FramerError | NotConnected | NotraApiError>;
+    readonly analytics: Effect.Effect<Option.Option<WebAnalyticsReport>, FramerError | NotConnected | NotraApiError>;
     readonly readinessCollections: Effect.Effect<ReadonlyArray<ReadinessCollectionOption>, FramerError>;
     readonly readinessReport: (collectionId: string) => Effect.Effect<ReadinessReport, FramerError>;
   }
@@ -127,6 +128,24 @@ export class Geo extends Context.Service<
         return Option.some(result);
       }).pipe(Effect.withSpan("Geo.report"));
 
+      const analytics = Effect.gen(function* () {
+        const config = yield* storage.getGeoConfig;
+        if (Option.isNone(config)) {
+          return Option.none<WebAnalyticsReport>();
+        }
+        const { workspace } = yield* account.require;
+        const { projectId, hosts } = config.value;
+        const host = hosts[0] ?? null;
+        const result = yield* Effect.all(
+          {
+            summary: workspace.getWebAnalytics(projectId, host),
+            breakdowns: workspace.getWebAnalyticsBreakdowns(projectId, host),
+          },
+          { concurrency: 2 },
+        );
+        return Option.some(result);
+      }).pipe(Effect.withSpan("Geo.analytics"));
+
       const readinessCollections = Effect.gen(function* () {
         const collections = yield* framer.getCollections;
         const options = yield* Effect.forEach(collections, (collection) =>
@@ -193,6 +212,7 @@ export class Geo extends Context.Service<
         removeTracker,
         disconnect,
         report,
+        analytics,
         readinessCollections,
         readinessReport,
       });

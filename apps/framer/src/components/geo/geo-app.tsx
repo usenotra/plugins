@@ -5,11 +5,13 @@ import { useAppQuery } from "../../hooks/use-app-query";
 import { loadGeoState } from "../../programs/load-geo-state";
 import { ConnectForm } from "../shared/connect-form";
 import { LoadingScreen } from "../shared/spinner";
+import { AnalyticsTab } from "./analytics-tab";
 import { ContentTab } from "./content-tab";
 import { OverviewTab } from "./overview-tab";
 import { SetupTab } from "./setup-tab";
 
 const TABS = [
+  { id: "analytics", label: "Analytics" },
   { id: "overview", label: "AI traffic" },
   { id: "content", label: "Content" },
   { id: "setup", label: "Setup" },
@@ -19,7 +21,7 @@ type TabId = (typeof TABS)[number]["id"];
 
 export function GeoApp() {
   const { state, refresh } = useAppQuery(loadGeoState);
-  const [tab, setTab] = useState<TabId>("overview");
+  const [tab, setTab] = useState<TabId>("analytics");
   const connected = state.status === "success" && state.data.connected;
 
   useLayoutEffect(() => {
@@ -67,6 +69,7 @@ export function GeoApp() {
           </button>
         ))}
       </nav>
+      {activeTab === "analytics" ? <AnalyticsTab /> : null}
       {activeTab === "overview" ? <OverviewTab /> : null}
       {activeTab === "content" ? <ContentTab /> : null}
       {activeTab === "setup" ? (

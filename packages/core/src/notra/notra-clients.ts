@@ -49,6 +49,19 @@ const makeWorkspace = (notra: Notra) => {
   const listPosts = (params: NotraListPostsParams) =>
     call("listPosts", (options) => notra.content.listPosts(params, options));
 
+  const getWebAnalytics = (projectId: string, host: string | null) =>
+    call("getGeoWebAnalytics", (options) =>
+      notra.geo.getGeoWebAnalytics({ projectId, days: NOTRA_REPORT_DAYS, ...(host ? { host } : {}) }, options),
+    );
+
+  const getWebAnalyticsBreakdowns = (projectId: string, host: string | null) =>
+    call("getGeoWebAnalyticsBreakdowns", (options) =>
+      notra.geo.getGeoWebAnalyticsBreakdowns(
+        { projectId, days: NOTRA_REPORT_DAYS, ...(host ? { host } : {}) },
+        options,
+      ),
+    );
+
   const getVisibilityOverview = (projectId: string) =>
     call("getGeoVisibilityOverview", (options) =>
       notra.geo.getGeoVisibilityOverview({ projectId, days: NOTRA_REPORT_DAYS }, options),
@@ -91,6 +104,8 @@ const makeWorkspace = (notra: Notra) => {
     issueIngestToken,
     getIngestSetup,
     getTrafficOverview,
+    getWebAnalytics,
+    getWebAnalyticsBreakdowns,
     getVisibilityOverview,
     addTrackedDomains,
     listPosts,
