@@ -15,6 +15,7 @@ final class Notra_Admin
     const SUGGESTIONS_KEY = 'notra_wc_competitor_suggestions_';
     const PROMPT_MIN_LENGTH = 8;
     const PROMPT_MAX_LENGTH = 300;
+    const ANSWER_PAGES = 5;
 
     public static function register()
     {
@@ -56,14 +57,23 @@ final class Notra_Admin
         exit;
     }
 
+    /**
+     * Like esc_attr, but also encodes text that already looks like an entity, so a brand named "A&amp;B" posts back as
+     * typed and can still be removed.
+     */
+    private static function exact_attr($value)
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8', true);
+    }
+
     private static function form($action, $label, $primary = true, array $fields = array(), $confirm = '')
     {
-        $ask = $confirm !== '' ? 'if(!confirm(' . wp_json_encode($confirm) . '))return false;' : '';
-        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline-block;margin-right:8px" onsubmit="' . esc_attr($ask) . 'this.querySelector(\'[type=submit]\').disabled=true;this.querySelector(\'.spinner\').classList.add(\'is-active\')">';
+        $ask = $confirm !== '' ? 'if(!confirm(this.dataset.confirm))return false;' : '';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline-block;margin-right:8px" data-confirm="' . self::exact_attr($confirm) . '" onsubmit="' . $ask . 'this.querySelector(\'[type=submit]\').disabled=true;this.querySelector(\'.spinner\').classList.add(\'is-active\')">';
         echo '<input type="hidden" name="action" value="notra_' . esc_attr($action) . '">';
         wp_nonce_field('notra_' . $action);
         foreach ($fields as $name => $value) {
-            echo '<input type="hidden" name="' . esc_attr($name) . '" value="' . esc_attr($value) . '">';
+            echo '<input type="hidden" name="' . esc_attr($name) . '" value="' . self::exact_attr($value) . '">';
         }
         submit_button($label, is_string($primary) ? $primary : ($primary ? 'primary' : 'secondary'), 'submit', false);
         echo '<span class="spinner" style="float:none;margin-top:0"></span></form>';
@@ -208,16 +218,21 @@ final class Notra_Admin
         self::done('visibility', $message);
     }
 
-    private static function posted($name)
+    /**
+     * Prompts and brand names go to Notra as typed, so `<` or `%` in them survive. Everything is escaped on output.
+     */
+    private static function posted($name, $multiline = false)
     {
-        return isset($_POST[$name]) ? trim(sanitize_text_field(wp_unslash($_POST[$name]))) : '';
+        $value = isset($_POST[$name]) && is_string($_POST[$name]) ? wp_check_invalid_utf8(wp_unslash($_POST[$name])) : '';
+        $value = (string) preg_replace($multiline ? '/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]/' : '/[\x00-\x1F\x7F]/', '', $value);
+        return trim($value);
     }
 
     public static function handle_add_prompts()
     {
         self::guard('add_prompts');
         list($api, $project_id) = self::geo_context();
-        $text = isset($_POST['prompts']) ? sanitize_textarea_field(wp_unslash($_POST['prompts'])) : '';
+        $text = self::posted('prompts', true);
         $rows = array();
         foreach (preg_split('/\R/', $text) as $line) {
             if (trim($line) !== '') {
@@ -424,8 +439,11 @@ final class Notra_Admin
         $labels = get_transient(self::ENGINES_CACHE_KEY);
         if (!is_array($labels)) {
             $result = $api->geo('GET', $project_id, '/engines');
+            if (is_wp_error($result)) {
+                return array();
+            }
             $labels = array();
-            foreach (is_wp_error($result) ? array() : $result['engines'] as $engine) {
+            foreach ($result['engines'] as $engine) {
                 $labels[$engine['id']] = $engine['label'];
             }
             set_transient(self::ENGINES_CACHE_KEY, $labels, 12 * HOUR_IN_SECONDS);
@@ -449,7 +467,6 @@ final class Notra_Admin
             'suggestions' => '/prompts/suggestions',
             'scans' => '/scans?limit=1',
             'overview' => '/visibility/overview' . $days,
-            'results' => '/visibility/prompt-results/summaries?limit=100',
             'competitors' => '/competitors',
             'share' => '/visibility/competitor-share' . $days,
         ) as $key => $path) {
@@ -458,11 +475,33 @@ final class Notra_Admin
                 return $report;
             }
         }
+        $report['results'] = self::latest_answers($api, $project_id);
         $running = !is_wp_error($report['scans']) && isset($report['scans']['scans'][0]) && $report['scans']['scans'][0]['status'] === 'running';
         if (!$running && count(array_filter($report, 'is_wp_error')) === 0) {
             set_transient(self::VISIBILITY_CACHE_KEY, array('project_id' => $project_id, 'report' => $report), MINUTE_IN_SECONDS);
         }
         return $report;
+    }
+
+    /**
+     * The latest answer per prompt and engine. The API pages them, so a project with many prompts needs several pages.
+     */
+    private static function latest_answers(Notra_Api $api, $project_id)
+    {
+        $answers = array();
+        $cursor = null;
+        for ($page = 0; $page < self::ANSWER_PAGES; $page++) {
+            $result = $api->geo('GET', $project_id, '/visibility/prompt-results/summaries?limit=100' . ($cursor !== null ? '&cursor=' . rawurlencode($cursor) : ''));
+            if (is_wp_error($result)) {
+                return $page === 0 ? $result : array('results' => $answers);
+            }
+            $answers = array_merge($answers, $result['results']);
+            $cursor = $result['nextCursor'];
+            if ($cursor === null) {
+                break;
+            }
+        }
+        return array('results' => $answers);
     }
 
     private static function section_error($result)

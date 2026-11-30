@@ -1,7 +1,14 @@
 import { NotraApiError } from "@notra-ecommerce/core/errors";
 import { NOTRA_REPORT_DAYS } from "@notra-ecommerce/core/notra";
 import { Effect } from "effect";
-import { GEO_PROMPT_MAX_LENGTH, GEO_PROMPT_MIN_LENGTH, GEO_PROMPT_RESULTS_LIMIT } from "../constants/notra";
+import type { NotraWorkspace } from "@notra-ecommerce/core/notra";
+import type { GeoPromptResultSummary } from "@notra-ecommerce/core/types/notra";
+import {
+  GEO_PROMPT_MAX_LENGTH,
+  GEO_PROMPT_MIN_LENGTH,
+  GEO_PROMPT_RESULTS_LIMIT,
+  GEO_PROMPT_RESULTS_PAGES,
+} from "../constants/notra";
 import { InvalidForm, ProjectNotFound } from "../errors";
 import type { VisibilityIntent } from "../schemas/forms";
 import { normalizeDomain } from "../utils/domain";
@@ -18,6 +25,23 @@ const connectedProject = Effect.fn("Visibility.project")(function* (shop: string
   return { record, workspace, projectId: record.projectId };
 });
 
+/** The latest answer per prompt and engine. The API pages them, so a project with many prompts needs several pages. */
+const latestAnswers = Effect.fn("Visibility.latestAnswers")(function* (workspace: NotraWorkspace, projectId: string) {
+  const results: GeoPromptResultSummary[] = [];
+  let cursor: number | undefined;
+  for (let page = 0; page < GEO_PROMPT_RESULTS_PAGES; page += 1) {
+    const response = yield* workspace.geo("listGeoPromptResultSummaries", (geo) =>
+      geo.listGeoPromptResultSummaries({ projectId, limit: GEO_PROMPT_RESULTS_LIMIT, ...(cursor ? { cursor } : {}) }),
+    );
+    results.push(...response.results);
+    if (response.nextCursor === null) {
+      break;
+    }
+    cursor = Number(response.nextCursor);
+  }
+  return results;
+});
+
 export const loadVisibility = Effect.fn("Visibility.load")(function* (shop: string) {
   const { record, workspace, projectId } = yield* connectedProject(shop);
   const optional = <A, E, R>(effect: Effect.Effect<A, E, R>) => effect.pipe(Effect.orElseSucceed(() => null));
@@ -30,11 +54,7 @@ export const loadVisibility = Effect.fn("Visibility.load")(function* (shop: stri
       ),
       scans: optional(workspace.geo("listGeoScans", (geo) => geo.listGeoScans({ projectId, limit: 1 }))),
       overview: optional(workspace.getVisibilityOverview(projectId)),
-      results: optional(
-        workspace.geo("listGeoPromptResultSummaries", (geo) =>
-          geo.listGeoPromptResultSummaries({ projectId, limit: GEO_PROMPT_RESULTS_LIMIT }),
-        ),
-      ),
+      results: optional(latestAnswers(workspace, projectId)),
       share: optional(
         workspace.geo("getGeoVisibilityCompetitorShare", (geo) =>
           geo.getGeoVisibilityCompetitorShare({ projectId, days: NOTRA_REPORT_DAYS }),

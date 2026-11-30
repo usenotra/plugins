@@ -5,6 +5,7 @@ import type {
   GetGeoTrafficOverviewResult,
   GetGeoVisibilityOverviewResult,
   IssueGeoIngestTokenResult,
+  ListGeoPromptResultSummariesResult,
   ListProjectsResult,
   UpdateGeoSettingsParams,
 } from "../types/sdk";
@@ -39,3 +40,5 @@ export interface TrackedDomainsResult {
   readonly updated: boolean;
   readonly reason: "missing-settings" | "already-tracked" | "added";
 }
+
+export type GeoPromptResultSummary = ListGeoPromptResultSummariesResult["results"][number];

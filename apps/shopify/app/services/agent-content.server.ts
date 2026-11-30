@@ -1,5 +1,6 @@
 import { htmlToMarkdown } from "@notra-ecommerce/core/html-text";
 import { buildLlmsTxt } from "@notra-ecommerce/core/llms";
+import { markdownLabel } from "@notra-ecommerce/core/markdown-label";
 import { GeoIngest } from "@notra-ecommerce/core/notra-ingest";
 import type { GeoRequestPayload } from "@notra-ecommerce/core/types/notra";
 import { DateTime, Effect } from "effect";
@@ -17,7 +18,7 @@ export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
   );
   const base = info.shop.primaryDomain.url;
 
-  return buildLlmsTxt({
+  const markdown = buildLlmsTxt({
     title: info.shop.name,
     summary: info.shop.description,
     details: `Every product below links to a Markdown version with price, brand and the full description.`,
@@ -62,6 +63,7 @@ export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
       },
     ],
   });
+  return { markdown, host: info.shop.primaryDomain.host };
 });
 
 export const renderProductMarkdown = Effect.fn("AgentContent.productMarkdown")(function* (handle: string) {
@@ -74,11 +76,14 @@ export const renderProductMarkdown = Effect.fn("AgentContent.productMarkdown")(f
     `- Price: from ${price.amount} ${price.currencyCode}`,
     product.vendor ? `- Brand: ${product.vendor}` : null,
     product.productType ? `- Category: ${product.productType}` : null,
-    `- Product page: [${product.title}](${productPageUrl(product, info.shop.primaryDomain.url)})`,
-    `- Store: [${info.shop.name}](${info.shop.primaryDomain.url})`,
+    `- Product page: [${markdownLabel(product.title)}](${productPageUrl(product, info.shop.primaryDomain.url)})`,
+    `- Store: [${markdownLabel(info.shop.name)}](${info.shop.primaryDomain.url})`,
   ].filter(Boolean);
 
-  return `# ${product.title}\n\n${facts.join("\n")}\n\n${htmlToMarkdown(product.descriptionHtml)}\n`;
+  return {
+    markdown: `# ${product.title}\n\n${facts.join("\n")}\n\n${htmlToMarkdown(product.descriptionHtml)}\n`,
+    host: info.shop.primaryDomain.host,
+  };
 });
 
 export const trackAgentRequest = Effect.fn("AgentContent.track")(function* (

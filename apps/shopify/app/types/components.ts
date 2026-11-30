@@ -19,6 +19,7 @@ export interface StatusBadge {
 }
 
 export interface AnswerBadge {
+  engine: string;
   tone: "success" | "critical";
   label: string;
 }

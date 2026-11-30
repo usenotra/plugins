@@ -136,11 +136,11 @@ curl -s -o /dev/null -A "Mozilla/5.0 (Macintosh) Chrome/142.0.0.0 Safari/537.36"
 curl -s -o /dev/null -A "Mozilla/5.0 (Macintosh) Chrome/142.0.0.0 Safari/537.36" $STORE/
 ```
 
-Expected in Notra's AI traffic log within a minute: GPTBot on `/`, Claude-User on `/llms.txt`, one ChatGPT referral, and nothing for the plain browser request. A Chrome user agent without the `Sec-CH-UA` and `Sec-Fetch-Mode` headers a real Chrome sends is stored as a browser-imitating agent, which Notra hides in the dashboard. Then check the Overview tab shows the totals.
+Expected in Notra's AI traffic log within a minute: GPTBot on `/`, Claude-User on `/llms.txt`, one ChatGPT referral, and nothing for the plain browser request. A Chrome user agent without the `Sec-CH-UA` and `Sec-Fetch-Mode` headers a real Chrome sends is stored as a browser-imitating agent, which Notra hides in the dashboard. Browsers only send those headers over HTTPS, so on a plain-HTTP store the plugin leaves them out and such requests count as human. Then check the Overview tab shows the totals.
 
 Also check:
 
-- The `llms.txt` and product Markdown served to Claude-User have `?ntr=` on every link to the store and `Cache-Control: private, no-store`. A browser that opens one of those links shows up in the same journey under **Journeys** in Notra. A browser user agent gets the untagged, cacheable file.
+- The `llms.txt` and product Markdown served to Claude-User have `?ntr=` on every Markdown link to the store and `Cache-Control: private, no-store`. Images, code and links to other sites stay unchanged. A browser that opens one of those links shows up in the same journey under **Journeys** in Notra. A browser user agent gets the untagged, cacheable file.
 - `curl -A "Mozilla/5.0 (compatible; OAI-SearchBot/1.0)" $STORE/wp-json/wc/store/v1/products` is logged. Store API requests from browsers are not.
 - `/wp-sitemap.xml` and `/robots.txt` fetched by a crawler are logged.
 

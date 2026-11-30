@@ -12,6 +12,7 @@
     "./errors": "./src/errors.ts",
     "./html-text": "./src/utils/html-text.ts",
     "./llms": "./src/llms/build.ts",
+    "./markdown-label": "./src/utils/markdown-label.ts",
     "./notra": "./src/notra/notra-clients.ts",
     "./notra-ingest": "./src/notra/geo-ingest.ts",
     "./robots": "./src/utils/robots.ts",

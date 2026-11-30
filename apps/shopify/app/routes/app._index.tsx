@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { ScoreBadge } from "../components/score-badge";
+import { NOTRA_REPORT_DAYS } from "@notra-ecommerce/core/notra";
 import { NOTRA_APP_URL } from "../constants/notra-env.server";
 import { ATTRIBUTION_SUMMARY_DAYS } from "../constants/shopify";
 import { runApp } from "../runtime.server";
@@ -24,6 +25,19 @@ const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string) {
   return yield* Effect.all(
     {
       traffic: workspace.getTrafficOverview(projectId, record.primaryHost),
+      // Shopify has no server logs, so visits from assistants only reach Notra through notra.js.
+      aiVisitors: workspace
+        .geo("getGeoWebAnalytics", (geo) =>
+          geo.getGeoWebAnalytics({
+            projectId,
+            days: NOTRA_REPORT_DAYS,
+            ...(record.primaryHost ? { host: record.primaryHost } : {}),
+          }),
+        )
+        .pipe(
+          Effect.map((web) => web.totals.aiVisitors),
+          Effect.orElseSucceed(() => null),
+        ),
       visibility: workspace.getVisibilityOverview(projectId),
       engines: workspace
         .geo("listGeoEngines", (geo) => geo.listGeoEngines({ projectId }))
@@ -53,6 +67,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
           Effect.catch((error) =>
             Effect.succeed({
               traffic: null,
+              aiVisitors: null,
               visibility: null,
               engines: {} as Record<string, string>,
               error: errorMessage(error),
@@ -145,8 +160,8 @@ export default function Overview() {
                 <s-heading>{formatNumber(traffic.totals.cited)}</s-heading>
               </s-box>
               <s-box padding="base" border="base" borderRadius="base">
-                <s-text color="subdued">Visits from assistants</s-text>
-                <s-heading>{formatNumber(traffic.totals.aiReferral)}</s-heading>
+                <s-text color="subdued">Visitors from assistants</s-text>
+                <s-heading>{formatNumber(data.notra?.aiVisitors ?? traffic.totals.aiReferral)}</s-heading>
               </s-box>
             </s-grid>
             {traffic.sources.length > 0 ? (

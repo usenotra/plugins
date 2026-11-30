@@ -4,6 +4,7 @@ export type {
   GetGeoTrafficOverviewResult,
   GetGeoVisibilityOverviewResult,
   IssueGeoIngestTokenResult,
+  ListGeoPromptResultSummariesResult,
   ListProjectsResult,
   UpdateGeoSettingsParams,
 } from "@usenotra/sdk";

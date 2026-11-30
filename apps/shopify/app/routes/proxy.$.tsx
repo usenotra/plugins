@@ -23,14 +23,10 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
     Effect.gen(function* () {
       const record = yield* getShop(session.shop);
       const tagLinks = Boolean(record?.trackingToken) && isAiAgent(request.headers.get("user-agent"));
-      const respond = (markdown: string, contentType: string) =>
+      // Links are built from the live primary domain, so tag against the host the renderer used.
+      const respond = ({ markdown, host }: { markdown: string; host: string }, contentType: string) =>
         tagLinks
-          ? textResponse(
-              tagAgentMarkdown(markdown, request.url, record?.primaryHost ?? session.shop),
-              contentType,
-              200,
-              true,
-            )
+          ? textResponse(tagAgentMarkdown(markdown, request.url, host), contentType, 200, true)
           : textResponse(markdown, contentType);
 
       const handle = PRODUCT_MARKDOWN_PATH.exec(path)?.[1];
@@ -38,8 +34,8 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
         path === "llms.txt"
           ? respond(yield* renderLlmsTxt(), "text/plain")
           : handle
-            ? yield* Effect.map(renderProductMarkdown(handle), (markdown) =>
-                markdown ? respond(markdown, "text/markdown") : textResponse("Not found\n", "text/plain", 404),
+            ? yield* Effect.map(renderProductMarkdown(handle), (product) =>
+                product ? respond(product, "text/markdown") : textResponse("Not found\n", "text/plain", 404),
               )
             : textResponse("Not found\n", "text/plain", 404);
 

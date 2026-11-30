@@ -33,7 +33,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const labels = new Map((report.engines?.engines ?? []).map((engine) => [engine.id, engine.label]));
   const label = (engine: string) => labels.get(engine) ?? engine;
   const answers = new Map<string, ReturnType<typeof answerBadge>[]>();
-  for (const answer of report.results?.results ?? []) {
+  for (const answer of report.results ?? []) {
     answers.set(answer.promptId, [...(answers.get(answer.promptId) ?? []), answerBadge(answer, label(answer.engine))]);
   }
   const mentions = new Map((report.share?.points ?? []).map((point) => [point.brand.toLowerCase(), point.mentions]));
@@ -77,6 +77,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 export default function Visibility() {
   const data = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
+  // Its own fetcher, so the suggestions stay listed while you track them one by one.
+  const finder = useFetcher<typeof action>();
   const pending = fetcher.state !== "idle" ? fetcher.formData : undefined;
   const isPending = (intent: string, key = "") =>
     pending?.get("intent") === intent &&
@@ -84,10 +86,17 @@ export default function Visibility() {
   const loading = (intent: string, key = "") => (isPending(intent, key) ? { loading: true } : {});
   const submit = (fields: Record<string, string>) => () => fetcher.submit(fields, { method: "POST" });
 
+  if (!data.connected && data.error) {
+    return (
+      <s-page heading="AI visibility">
+        <s-banner tone="critical">{data.error}</s-banner>
+      </s-page>
+    );
+  }
+
   if (!data.connected) {
     return (
       <s-page heading="AI visibility">
-        {data.error ? <s-banner tone="critical">{data.error}</s-banner> : null}
         <s-banner tone="info" heading="Connect Notra to track AI visibility">
           Choose the questions Notra asks ChatGPT, Gemini, Claude and other assistants, and see whether they recommend
           your store.
@@ -100,7 +109,7 @@ export default function Visibility() {
   }
 
   const tracked = new Set(data.competitors.map((competitor) => competitor.name.toLowerCase()));
-  const suggestedCompetitors = (fetcher.data?.competitorSuggestions ?? []).filter(
+  const suggestedCompetitors = (finder.data?.competitorSuggestions ?? []).filter(
     (candidate) => !tracked.has(candidate.name.toLowerCase()),
   );
   const scan = data.scan;
@@ -108,6 +117,7 @@ export default function Visibility() {
   return (
     <s-page heading="AI visibility">
       {fetcher.data?.error ? <s-banner tone="critical">{fetcher.data.error}</s-banner> : null}
+      {finder.data?.error ? <s-banner tone="critical">{finder.data.error}</s-banner> : null}
       {fetcher.data?.notice ? <s-banner tone="success">{fetcher.data.notice}</s-banner> : null}
 
       <s-section heading="Scans">
@@ -196,7 +206,7 @@ export default function Visibility() {
                         {prompt.enabled ? null : <s-badge tone="neutral">Paused</s-badge>}
                         {prompt.answers.length === 0 ? <s-text color="subdued">Not asked yet</s-text> : null}
                         {prompt.answers.map((answer) => (
-                          <s-badge key={answer.label} tone={answer.tone}>
+                          <s-badge key={answer.engine} tone={answer.tone}>
                             {answer.label}
                           </s-badge>
                         ))}
@@ -341,10 +351,14 @@ export default function Visibility() {
             </s-grid>
           </fetcher.Form>
           <s-stack direction="inline">
-            <s-button onClick={submit({ intent: "suggest-competitors" })} {...loading("suggest-competitors")}>
+            <s-button
+              onClick={() => finder.submit({ intent: "suggest-competitors" }, { method: "POST" })}
+              {...(finder.state !== "idle" ? { loading: true } : {})}
+            >
               Find competitors for me
             </s-button>
           </s-stack>
+          {finder.data?.competitorSuggestions?.length === 0 ? <s-paragraph>{finder.data.notice}</s-paragraph> : null}
           {suggestedCompetitors.length > 0 ? (
             <s-table>
               <s-table-header-row>

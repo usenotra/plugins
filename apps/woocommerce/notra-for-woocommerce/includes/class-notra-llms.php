@@ -90,22 +90,52 @@ final class Notra_Llms
         self::send(self::tag_links($body, $journey_id), $content_type, true);
     }
 
+    /**
+     * Adds the journey id to Markdown links that point to this store, like the Notra SDK: inline and reference links
+     * only, never images, code or links to other sites.
+     */
     public static function tag_links($markdown, $journey_id)
     {
-        $host = preg_quote((string) wp_parse_url(home_url(), PHP_URL_HOST), '#');
-        return (string) preg_replace_callback('#https?://' . $host . '(?::\d+)?(?:/[^\s)\]>"]*)?#i', function ($match) use ($journey_id) {
-            $url = $match[0];
-            if (preg_match('/[?&]ntr=/', $url)) {
-                return $url;
+        $host = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
+        $pattern = '/(?<code>^ {0,3}(?<fence>`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\k<fence>[ \t]*$|\z)|`+[^`\n]*`+)'
+            . '|(?<bang>!?)\[(?<label>(?:[^\[\]\\\\\n]|\\\\.)*)\]\((?<target>[^\s()]+)(?<title>\s+"[^"\n]*")?\)'
+            . '|^(?<ref>[ \t]{0,3}\[[^\]\n]+\]:[ \t]*)(?<reftarget>\S+)/m';
+        return (string) preg_replace_callback($pattern, function ($match) use ($host, $journey_id) {
+            if (isset($match['code']) && $match['code'] !== '') {
+                return $match[0];
             }
-            $hash = '';
-            $hash_at = strpos($url, '#');
-            if ($hash_at !== false) {
-                $hash = substr($url, $hash_at);
-                $url = substr($url, 0, $hash_at);
+            if (isset($match['ref']) && $match['ref'] !== '') {
+                return self::is_store_link($match['reftarget'], $host) ? $match['ref'] . self::with_journey($match['reftarget'], $journey_id) : $match[0];
             }
-            return $url . (strpos($url, '?') === false ? '?' : '&') . 'ntr=' . $journey_id . $hash;
+            if ($match['bang'] === '!' || !self::is_store_link($match['target'], $host)) {
+                return $match[0];
+            }
+            $title = isset($match['title']) ? $match['title'] : '';
+            return '[' . $match['label'] . '](' . self::with_journey($match['target'], $journey_id) . $title . ')';
         }, $markdown);
+    }
+
+    private static function is_store_link($target, $host)
+    {
+        $base = explode('#', $target, 2)[0];
+        if ($target === '' || $target[0] === '#' || $target[0] === '<' || preg_match('/[?&](?:amp;)?ntr=/', $base)) {
+            return false;
+        }
+        if (preg_match('#^[/\\\\]{2}#', $target)) {
+            return strtolower((string) wp_parse_url('https://' . substr($target, 2), PHP_URL_HOST)) === $host;
+        }
+        if ($target[0] === '/') {
+            return true;
+        }
+        return preg_match('#^https?://#i', $target) === 1 && strtolower((string) wp_parse_url($target, PHP_URL_HOST)) === $host;
+    }
+
+    private static function with_journey($target, $journey_id)
+    {
+        $parts = explode('#', $target, 2);
+        $base = $parts[0];
+        $separator = substr($base, -1) === '?' ? '' : (strpos($base, '?') === false ? '?' : '&');
+        return $base . $separator . 'ntr=' . $journey_id . (isset($parts[1]) ? '#' . $parts[1] : '');
     }
 
     private static function send($body, $content_type, $private = false)
@@ -122,6 +152,11 @@ final class Notra_Llms
         return trim(preg_replace('/\s+/', ' ', (string) $value));
     }
 
+    private static function label($value)
+    {
+        return addcslashes(self::line($value), '\\[]');
+    }
+
     private static function section($title, array $links)
     {
         if (count($links) === 0) {
@@ -131,7 +166,7 @@ final class Notra_Llms
             $description = isset($link['description']) && $link['description'] !== ''
                 ? ': ' . mb_substr(self::line($link['description']), 0, 200)
                 : '';
-            return '- [' . self::line($link['title']) . '](' . $link['url'] . ')' . $description;
+            return '- [' . self::label($link['title']) . '](' . $link['url'] . ')' . $description;
         }, $links);
         return '## ' . $title . "\n\n" . implode("\n", $lines);
     }
@@ -191,8 +226,8 @@ final class Notra_Llms
             '- Availability: ' . ($product->is_in_stock() ? 'In stock' : 'Out of stock'),
             $product->get_sku() !== '' ? '- SKU: ' . $product->get_sku() : null,
             '- Categories: ' . wp_strip_all_tags(wc_get_product_category_list($product->get_id())),
-            '- Product page: ' . get_permalink($product->get_id()),
-            '- Store: ' . get_bloginfo('name') . ' (' . home_url('/') . ')',
+            '- Product page: [' . self::label($product->get_name()) . '](' . get_permalink($product->get_id()) . ')',
+            '- Store: [' . self::label(get_bloginfo('name')) . '](' . home_url('/') . ')',
         ));
         $attributes = array();
         foreach ($product->get_attributes() as $attribute) {
