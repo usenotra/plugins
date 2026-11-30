@@ -1,8 +1,13 @@
-import { Notra, NotraAPIError } from "@usenotra/sdk";
+import { Notra, NotraAPIError, type RequestOptions } from "@usenotra/sdk";
 import { Config, Context, Effect, Layer, Option } from "effect";
 import { NOTRA_REPORT_DAYS } from "../constants/notra";
 import { NotraApiError } from "../errors";
-import type { NotraCredentials, NotraGeoSettingsBody, TrackedDomainsResult } from "../types/notra";
+import type {
+  NotraCredentials,
+  NotraGeoSettingsBody,
+  NotraListPostsParams,
+  TrackedDomainsResult,
+} from "../types/notra";
 
 const toNotraApiError = (cause: unknown) =>
   cause instanceof NotraAPIError
@@ -13,29 +18,41 @@ const toNotraApiError = (cause: unknown) =>
         recovery: null,
       });
 
-const call = <A>(name: string, run: () => Promise<A>) =>
-  Effect.tryPromise({ try: run, catch: toNotraApiError }).pipe(Effect.withSpan(`Notra.${name}`));
+const call = <A>(name: string, run: (options: RequestOptions) => Promise<A>) =>
+  Effect.tryPromise({ try: (signal) => run({ signal }), catch: toNotraApiError }).pipe(
+    Effect.withSpan(`Notra.${name}`),
+  );
 
 const makeWorkspace = (notra: Notra) => {
-  const listProjects = call("listProjects", () => notra.geo.listProjects());
+  const listProjects = call("listProjects", (options) => notra.geo.listProjects(options));
 
-  const createProject = (name: string) => call("createProject", () => notra.geo.createProject({ body: { name } }));
+  const createProject = (name: string) =>
+    call("createProject", (options) => notra.geo.createProject({ body: { name } }, options));
 
-  const getGeoSettings = (projectId: string) => call("getGeoSettings", () => notra.geo.getGeoSettings({ projectId }));
+  const getGeoSettings = (projectId: string) =>
+    call("getGeoSettings", (options) => notra.geo.getGeoSettings({ projectId }, options));
 
   const updateGeoSettings = (projectId: string, body: NotraGeoSettingsBody) =>
-    call("updateGeoSettings", () => notra.geo.updateGeoSettings({ projectId, body }));
+    call("updateGeoSettings", (options) => notra.geo.updateGeoSettings({ projectId, body }, options));
 
   const issueIngestToken = (projectId: string) =>
-    call("issueGeoIngestToken", () => notra.geo.issueGeoIngestToken({ projectId }));
+    call("issueGeoIngestToken", (options) => notra.geo.issueGeoIngestToken({ projectId }, options));
 
   const getTrafficOverview = (projectId: string, host: string | null) =>
-    call("getGeoTrafficOverview", () =>
-      notra.geo.getGeoTrafficOverview({ projectId, days: NOTRA_REPORT_DAYS, ...(host ? { host } : {}) }),
+    call("getGeoTrafficOverview", (options) =>
+      notra.geo.getGeoTrafficOverview({ projectId, days: NOTRA_REPORT_DAYS, ...(host ? { host } : {}) }, options),
     );
 
+  const getIngestSetup = (projectId: string) =>
+    call("getGeoIngestSetup", (options) => notra.geo.getGeoIngestSetup({ projectId }, options));
+
+  const listPosts = (params: NotraListPostsParams) =>
+    call("listPosts", (options) => notra.content.listPosts(params, options));
+
   const getVisibilityOverview = (projectId: string) =>
-    call("getGeoVisibilityOverview", () => notra.geo.getGeoVisibilityOverview({ projectId, days: NOTRA_REPORT_DAYS }));
+    call("getGeoVisibilityOverview", (options) =>
+      notra.geo.getGeoVisibilityOverview({ projectId, days: NOTRA_REPORT_DAYS }, options),
+    );
 
   const addTrackedDomains = Effect.fn("Notra.addTrackedDomains")(function* (
     projectId: string,
@@ -72,9 +89,11 @@ const makeWorkspace = (notra: Notra) => {
     getGeoSettings,
     updateGeoSettings,
     issueIngestToken,
+    getIngestSetup,
     getTrafficOverview,
     getVisibilityOverview,
     addTrackedDomains,
+    listPosts,
   };
 };
 
@@ -86,7 +105,7 @@ export class NotraClients extends Context.Service<
     forCredentials(credentials: NotraCredentials): NotraWorkspace;
   }
 >()("@notra-ecommerce/core/notra/NotraClients") {
-  static readonly layer = (userAgent: string) =>
+  static readonly layer = (userAgent?: string) =>
     Layer.effect(
       NotraClients,
       Effect.gen(function* () {
@@ -98,7 +117,7 @@ export class NotraClients extends Context.Service<
                 apiKey: credentials.apiKey,
                 organization: credentials.organizationId,
                 baseUrl: Option.getOrUndefined(baseUrl),
-                headers: { "user-agent": userAgent },
+                headers: userAgent ? { "user-agent": userAgent } : undefined,
               }),
             ),
         });

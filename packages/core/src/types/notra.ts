@@ -1,19 +1,26 @@
 import type {
   CreateProjectResult,
   GeoRequestPayload as SdkGeoRequestPayload,
+  GetGeoIngestSetupResult,
   GetGeoSettingsResult,
   GetGeoTrafficOverviewResult,
   GetGeoVisibilityOverviewResult,
   IssueGeoIngestTokenResult,
+  ListPostsParams,
+  ListPostsResult,
   ListProjectsResult,
   UpdateGeoSettingsParams,
 } from "../types/sdk";
 
+export type NotraListPostsParams = ListPostsParams;
+export type NotraPostList = ListPostsResult;
+export type NotraPost = ListPostsResult["posts"][number];
 export type NotraProjectList = ListProjectsResult;
 export type NotraProject = ListProjectsResult["projects"][number];
 export type NotraCreatedProject = CreateProjectResult;
 export type NotraGeoSettingsResult = GetGeoSettingsResult;
 export type NotraGeoSettingsBody = UpdateGeoSettingsParams["body"];
+export type NotraIngestSetup = GetGeoIngestSetupResult;
 export type NotraIngestToken = IssueGeoIngestTokenResult;
 export type NotraTrafficOverview = GetGeoTrafficOverviewResult;
 export type NotraVisibilityOverview = GetGeoVisibilityOverviewResult;
