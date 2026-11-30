@@ -1,4 +1,4 @@
-import type { NotraTrackerConfig } from "@notra-ecommerce/core/types/notra";
+import type { NotraTrackerConfig } from "@notra-plugins/core/types/notra";
 import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { Context, Effect, Schema } from "effect";
 import { APP_METAFIELD_NAMESPACE, APP_METAFIELD_TRACKER_KEY } from "../constants/notra";
@@ -26,7 +26,7 @@ import {
 import type { ArticleNodeData, ProductNodeData } from "../types/shopify";
 
 export class ShopifyAdmin extends Context.Service<ShopifyAdmin, AdminApiContext>()(
-  "@notra-ecommerce/shopify/ShopifyAdmin",
+  "@notra-plugins/shopify/ShopifyAdmin",
 ) {}
 
 export const adminQuery = Effect.fnUntraced(function* <S extends Schema.Decoder<unknown>>(

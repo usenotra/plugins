@@ -1,5 +1,5 @@
 {
-  "name": "@notra-ecommerce/shopify",
+  "name": "@notra-plugins/shopify",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,7 +19,7 @@
     "check-types": "prisma generate && react-router typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@notra-ecommerce/core": "workspace:*",
+    "@notra-plugins/core": "workspace:*",
     "@prisma/client": "^6.19.0",
     "@react-router/dev": "7.18.2",
     "@react-router/fs-routes": "7.18.2",

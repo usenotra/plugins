@@ -1,6 +1,6 @@
-import type { NotraApiError } from "@notra-ecommerce/core/errors";
-import type { NotraWorkspace } from "@notra-ecommerce/core/notra";
-import type { NotraPost, NotraPostList } from "@notra-ecommerce/core/types/notra";
+import type { NotraApiError } from "@notra-plugins/core/errors";
+import type { NotraWorkspace } from "@notra-plugins/core/notra";
+import type { NotraPost, NotraPostList } from "@notra-plugins/core/types/notra";
 import type { ManagedCollection, ManagedCollectionItemInput } from "framer-plugin";
 import { Context, Effect, Layer } from "effect";
 import { NOTRA_FIELDS } from "../constants/content";
@@ -26,7 +26,7 @@ export class CmsSync extends Context.Service<
       request: SyncRequest,
     ) => Effect.Effect<number, FramerError | SyncError>;
   }
->()("@notra-ecommerce/framer/services/CmsSync") {
+>()("@notra-plugins/framer/services/CmsSync") {
   static readonly layer = Layer.succeed(
     CmsSync,
     CmsSync.of({

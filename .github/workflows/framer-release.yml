@@ -79,7 +79,7 @@ jobs:
           VERSION: ${{ needs.detect-version.outputs.version }}
         shell: bash
         run: |
-          bun run --filter @notra-ecommerce/framer build
+          bun run --filter @notra-plugins/framer build
           cd apps/framer
           bun run pack
           mv plugin.zip "../../notra-framer-v${VERSION}.zip"

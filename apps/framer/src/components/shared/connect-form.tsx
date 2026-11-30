@@ -1,4 +1,4 @@
-import { NOTRA_DASHBOARD_URL } from "@notra-ecommerce/core/notra";
+import { NOTRA_DASHBOARD_URL } from "@notra-plugins/core/notra";
 import { type FormEvent, useState } from "react";
 import { useAppAction } from "../../hooks/use-app-action";
 import { Account } from "../../services/account";

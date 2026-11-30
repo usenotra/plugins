@@ -4,7 +4,7 @@ import type {
   NotraWebAnalytics,
   NotraWebAnalyticsBreakdowns,
   TrackedDomainsResult,
-} from "@notra-ecommerce/core/types/notra";
+} from "@notra-plugins/core/types/notra";
 
 export interface GeoReport {
   readonly traffic: NotraTrafficOverview;

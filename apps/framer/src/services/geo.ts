@@ -1,5 +1,5 @@
-import type { NotraApiError } from "@notra-ecommerce/core/errors";
-import type { NotraProject } from "@notra-ecommerce/core/types/notra";
+import type { NotraApiError } from "@notra-plugins/core/errors";
+import type { NotraProject } from "@notra-plugins/core/types/notra";
 import { notraScriptTag } from "@usenotra/sdk/script";
 import type { Collection, Field } from "framer-plugin";
 import { Context, Effect, Layer, Option } from "effect";
@@ -51,7 +51,7 @@ export class Geo extends Context.Service<
     readonly readinessCollections: Effect.Effect<ReadonlyArray<ReadinessCollectionOption>, FramerError>;
     readonly readinessReport: (collectionId: string) => Effect.Effect<ReadinessReport, FramerError>;
   }
->()("@notra-ecommerce/framer/services/Geo") {
+>()("@notra-plugins/framer/services/Geo") {
   static readonly NEW_PROJECT = NEW_PROJECT;
 
   static readonly layer = Layer.effect(

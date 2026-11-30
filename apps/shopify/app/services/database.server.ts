@@ -8,7 +8,7 @@ export class Database extends Context.Service<
   {
     use<A>(operation: string, run: (client: PrismaClient) => Promise<A>): Effect.Effect<A, DatabaseError>;
   }
->()("@notra-ecommerce/shopify/Database") {
+>()("@notra-plugins/shopify/Database") {
   static readonly layer = Layer.succeed(
     Database,
     Database.of({

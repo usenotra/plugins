@@ -17,7 +17,7 @@ export class FramerApi extends Context.Service<
     readonly setCustomCode: (location: CustomCodeLocation, html: string | null) => Effect.Effect<void, FramerError>;
     readonly getCollections: Effect.Effect<ReadonlyArray<Collection>, FramerError>;
   }
->()("@notra-ecommerce/framer/services/FramerApi") {
+>()("@notra-plugins/framer/services/FramerApi") {
   static readonly layer = Layer.succeed(
     FramerApi,
     FramerApi.of({

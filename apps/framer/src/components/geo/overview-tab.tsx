@@ -1,4 +1,4 @@
-import { NOTRA_DASHBOARD_URL } from "@notra-ecommerce/core/notra";
+import { NOTRA_DASHBOARD_URL } from "@notra-plugins/core/notra";
 import { Effect, Option } from "effect";
 import { useAppQuery } from "../../hooks/use-app-query";
 import { Geo } from "../../services/geo";

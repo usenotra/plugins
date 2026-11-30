@@ -1,5 +1,5 @@
-import type { AiAgentPurpose } from "@notra-ecommerce/core/types/ai-agents";
-import type { CrawlAgentResult } from "@notra-ecommerce/core/types/crawl";
+import type { AiAgentPurpose } from "@notra-plugins/core/types/ai-agents";
+import type { CrawlAgentResult } from "@notra-plugins/core/types/crawl";
 import type { StatusBadge } from "../types/components";
 
 export const PURPOSE_LABELS: Record<AiAgentPurpose, string> = {

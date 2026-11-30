@@ -1,4 +1,4 @@
-import { NOTRA_DASHBOARD_URL } from "@notra-ecommerce/core/notra";
+import { NOTRA_DASHBOARD_URL } from "@notra-plugins/core/notra";
 
 export const NOTRA_ASSET_ORIGIN = NOTRA_DASHBOARD_URL;
 export const NOTRA_INGEST_COLLECT_URL = "https://ingest.usenotra.com/api/collect";

@@ -1,4 +1,4 @@
-import { NotraClients } from "@notra-ecommerce/core/notra";
+import { NotraClients } from "@notra-plugins/core/notra";
 import { ConfigProvider, type Effect, Layer, ManagedRuntime } from "effect";
 import { NOTRA_API_BASE_URL } from "./constants/notra";
 import { Account } from "./services/account";

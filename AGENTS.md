@@ -25,4 +25,4 @@ guide doesn't cover, search through the source code in `node_modules/effect/src`
 - Call Notra through `@usenotra/sdk`, wrapped by `NotraClients` and `GeoIngest` in core. Don't hand-write Notra HTTP calls in TypeScript.
 - Types live in `types/`, schemas in `schemas/`, constants in `constants/`, pure helpers in `utils/`.
 - No code comments. No type assertions.
-- Run `bun run check-types` and `bun run build` before pushing. Lint PHP with `bun run --filter @notra-ecommerce/woocommerce lint`.
+- Run `bun run check-types` and `bun run build` before pushing. Lint PHP with `bun run --filter @notra-plugins/woocommerce lint`.

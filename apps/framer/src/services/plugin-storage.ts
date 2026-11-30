@@ -29,7 +29,7 @@ export class PluginStorage extends Context.Service<
       settings: CollectionSettings,
     ) => Effect.Effect<void, FramerError>;
   }
->()("@notra-ecommerce/framer/services/PluginStorage") {
+>()("@notra-plugins/framer/services/PluginStorage") {
   static readonly layer = Layer.effect(
     PluginStorage,
     Effect.gen(function* () {

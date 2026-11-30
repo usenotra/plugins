@@ -1,5 +1,5 @@
-import { NotraClients, type NotraWorkspace } from "@notra-ecommerce/core/notra";
-import type { NotraApiError } from "@notra-ecommerce/core/errors";
+import { NotraClients, type NotraWorkspace } from "@notra-plugins/core/notra";
+import type { NotraApiError } from "@notra-plugins/core/errors";
 import { Context, Effect, Layer, Option } from "effect";
 import { NotConnected, type FramerError } from "../errors";
 import type { StoredCredentialsValue } from "../types/storage";
@@ -22,7 +22,7 @@ export class Account extends Context.Service<
     ) => Effect.Effect<ConnectedAccount, FramerError | NotraApiError>;
     readonly disconnect: Effect.Effect<void, FramerError>;
   }
->()("@notra-ecommerce/framer/services/Account") {
+>()("@notra-plugins/framer/services/Account") {
   static readonly layer = Layer.effect(
     Account,
     Effect.gen(function* () {

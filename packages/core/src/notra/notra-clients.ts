@@ -119,7 +119,7 @@ export class NotraClients extends Context.Service<
   {
     forCredentials(credentials: NotraCredentials): NotraWorkspace;
   }
->()("@notra-ecommerce/core/notra/NotraClients") {
+>()("@notra-plugins/core/notra/NotraClients") {
   static readonly layer = (userAgent?: string) =>
     Layer.effect(
       NotraClients,

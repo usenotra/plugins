@@ -13,10 +13,10 @@
       },
     },
     "apps/framer": {
-      "name": "@notra-ecommerce/framer",
+      "name": "@notra-plugins/framer",
       "version": "0.1.0",
       "dependencies": {
-        "@notra-ecommerce/core": "workspace:*",
+        "@notra-plugins/core": "workspace:*",
         "@usenotra/sdk": "2.0.1",
         "effect": "4.1.7",
         "framer-plugin": "3.10.3",
@@ -35,9 +35,9 @@
       },
     },
     "apps/shopify": {
-      "name": "@notra-ecommerce/shopify",
+      "name": "@notra-plugins/shopify",
       "dependencies": {
-        "@notra-ecommerce/core": "workspace:*",
+        "@notra-plugins/core": "workspace:*",
         "@prisma/client": "^6.19.0",
         "@react-router/dev": "7.18.2",
         "@react-router/fs-routes": "7.18.2",
@@ -68,15 +68,15 @@
       },
     },
     "apps/woocommerce": {
-      "name": "@notra-ecommerce/woocommerce",
+      "name": "@notra-plugins/woocommerce",
       "version": "0.1.0",
       "devDependencies": {
-        "@notra-ecommerce/core": "workspace:*",
+        "@notra-plugins/core": "workspace:*",
         "@php-wasm/cli": "3.1.67",
       },
     },
     "packages/core": {
-      "name": "@notra-ecommerce/core",
+      "name": "@notra-plugins/core",
       "version": "0.1.0",
       "dependencies": {
         "@usenotra/sdk": "2.0.1",
@@ -359,13 +359,13 @@
 
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
 
-    "@notra-ecommerce/core": ["@notra-ecommerce/core@workspace:packages/core"],
+    "@notra-plugins/core": ["@notra-plugins/core@workspace:packages/core"],
 
-    "@notra-ecommerce/framer": ["@notra-ecommerce/framer@workspace:apps/framer"],
+    "@notra-plugins/framer": ["@notra-plugins/framer@workspace:apps/framer"],
 
-    "@notra-ecommerce/shopify": ["@notra-ecommerce/shopify@workspace:apps/shopify"],
+    "@notra-plugins/shopify": ["@notra-plugins/shopify@workspace:apps/shopify"],
 
-    "@notra-ecommerce/woocommerce": ["@notra-ecommerce/woocommerce@workspace:apps/woocommerce"],
+    "@notra-plugins/woocommerce": ["@notra-plugins/woocommerce@workspace:apps/woocommerce"],
 
     "@oxfmt/binding-android-arm-eabi": ["@oxfmt/binding-android-arm-eabi@0.80.0", "", { "os": "android", "cpu": "arm" }, "sha512-IKgbKL684l/0zb1yAIr7YkqmUsZmO6O02ELkb+78SLFsDJAJxCtPtLypHGUGNpeOrsdIHXIZMxYGo/9QYSHuhg=="],
 

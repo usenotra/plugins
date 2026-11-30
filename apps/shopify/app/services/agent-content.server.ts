@@ -1,7 +1,7 @@
-import { htmlToMarkdown } from "@notra-ecommerce/core/html-text";
-import { buildLlmsTxt } from "@notra-ecommerce/core/llms";
-import { GeoIngest } from "@notra-ecommerce/core/notra-ingest";
-import type { GeoRequestPayload } from "@notra-ecommerce/core/types/notra";
+import { htmlToMarkdown } from "@notra-plugins/core/html-text";
+import { buildLlmsTxt } from "@notra-plugins/core/llms";
+import { GeoIngest } from "@notra-plugins/core/notra-ingest";
+import type { GeoRequestPayload } from "@notra-plugins/core/types/notra";
 import { DateTime, Effect } from "effect";
 import { APP_PROXY_PREFIX } from "../constants/notra";
 import { LLMS_ARTICLE_LIMIT, LLMS_PRODUCT_LIMIT } from "../constants/shopify";

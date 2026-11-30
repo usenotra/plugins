@@ -7,11 +7,11 @@ Never use production credentials or customer data. Use a Notra test workspace wi
 ## 0. Setup
 
 ```bash
-cd ecommerce-plugins
+cd plugins
 bun install
 bun run check-types
 bun run build
-bun run --filter @notra-ecommerce/woocommerce lint
+bun run --filter @notra-plugins/woocommerce lint
 ```
 
 All four Turbo tasks and the PHP lint should pass before you start.
@@ -38,7 +38,7 @@ Run the crawl checker against any public site to see a real report:
 ```ts
 // packages/core/smoke.tmp.ts (delete after)
 import { Effect } from "effect";
-import { CrawlChecker } from "@notra-ecommerce/core/crawl";
+import { CrawlChecker } from "@notra-plugins/core/crawl";
 
 const report = await Effect.runPromise(
   Effect.flatMap(Effect.service(CrawlChecker), (checker) =>
@@ -86,7 +86,7 @@ Save this as `/tmp/wpp/blueprint.json`:
 
 ```bash
 npx wp-playground-cli server --port=9412 --blueprint=blueprint.json \
-  --mount="$PWD/../path/to/ecommerce-plugins/apps/woocommerce/notra-for-woocommerce:/wordpress/wp-content/plugins/notra-for-woocommerce"
+  --mount="$PWD/../path/to/plugins/apps/woocommerce/notra-for-woocommerce:/wordpress/wp-content/plugins/notra-for-woocommerce"
 ```
 
 Open `http://127.0.0.1:9412/wp-admin/admin.php?page=notra`. Playground resets on restart, so for anything longer (orders, several days of traffic) install the zip from `apps/woocommerce/dist` on a LocalWP or staging site instead.

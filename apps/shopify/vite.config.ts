@@ -43,7 +43,7 @@ export default defineConfig({
     assetsInlineLimit: 0,
   },
   ssr: {
-    noExternal: ["@notra-ecommerce/core"],
+    noExternal: ["@notra-plugins/core"],
   },
   optimizeDeps: {
     include: ["@shopify/app-bridge-react"],

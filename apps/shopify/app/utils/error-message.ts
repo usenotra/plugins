@@ -1,4 +1,4 @@
-import { describeNotraError, NotraApiError } from "@notra-ecommerce/core/errors";
+import { describeNotraError, NotraApiError } from "@notra-plugins/core/errors";
 import {
   CryptoError,
   DatabaseError,

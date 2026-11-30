@@ -1,5 +1,5 @@
 {
-  "name": "@notra-ecommerce/framer",
+  "name": "@notra-plugins/framer",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@notra-ecommerce/core": "workspace:*",
+    "@notra-plugins/core": "workspace:*",
     "@usenotra/sdk": "2.0.1",
     "effect": "4.1.7",
     "framer-plugin": "3.10.3",

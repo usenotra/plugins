@@ -1,6 +1,6 @@
 import { READINESS_THRESHOLDS } from "../constants/readiness";
 import type { ReadinessArticle, ReadinessCheck, ReadinessIssue, ReadinessReport } from "../types/readiness";
-import { countTags, stripHtml, wordCount } from "@notra-ecommerce/core/html-text";
+import { countTags, stripHtml, wordCount } from "@notra-plugins/core/html-text";
 
 const QUESTION_HEADING_PATTERN = /<h[23][^>]*>[^<]*\?\s*<\/h[23]>/gi;
 const HREF_PATTERN = /href="([^"]+)"/gi;

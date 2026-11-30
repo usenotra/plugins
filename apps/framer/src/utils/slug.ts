@@ -1,4 +1,4 @@
-import type { NotraPost } from "@notra-ecommerce/core/types/notra";
+import type { NotraPost } from "@notra-plugins/core/types/notra";
 
 const DIACRITICS_PATTERN = /[̀-ͯ]/g;
 const NON_ALPHANUMERIC_PATTERN = /[^a-z0-9]+/g;

@@ -9,7 +9,7 @@ export class Crypto extends Context.Service<
     encrypt(plaintext: string): Effect.Effect<string, CryptoError>;
     decrypt(payload: string): Effect.Effect<string, CryptoError>;
   }
->()("@notra-ecommerce/shopify/Crypto") {
+>()("@notra-plugins/shopify/Crypto") {
   static readonly layer = Layer.effect(
     Crypto,
     Effect.gen(function* () {

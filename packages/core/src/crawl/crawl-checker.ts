@@ -92,7 +92,7 @@ export class CrawlChecker extends Context.Service<
   {
     run(input: CrawlCheckInput): Effect.Effect<CrawlReport>;
   }
->()("@notra-ecommerce/core/crawl/CrawlChecker") {
+>()("@notra-plugins/core/crawl/CrawlChecker") {
   static readonly layer = Layer.effect(
     CrawlChecker,
     Effect.gen(function* () {

@@ -1,7 +1,7 @@
 import type { FieldDataInput } from "framer-plugin";
 import { NOTRA_ASSET_ORIGIN } from "../constants/notra";
 import type { SourceItem } from "../types/content";
-import type { NotraPost } from "@notra-ecommerce/core/types/notra";
+import type { NotraPost } from "@notra-plugins/core/types/notra";
 import { toValidItemId } from "./item-id";
 import { postSlug } from "./slug";
 
