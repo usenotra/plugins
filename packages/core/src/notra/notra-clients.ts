@@ -17,6 +17,9 @@ const call = <A>(name: string, run: () => Promise<A>) =>
   Effect.tryPromise({ try: run, catch: toNotraApiError }).pipe(Effect.withSpan(`Notra.${name}`));
 
 const makeWorkspace = (notra: Notra) => {
+  /** Any GEO endpoint of the SDK, with Notra errors mapped to `NotraApiError`. */
+  const geo = <A>(name: string, run: (client: Notra["geo"]) => Promise<A>) => call(name, () => run(notra.geo));
+
   const listProjects = call("listProjects", () => notra.geo.listProjects());
 
   const createProject = (name: string) => call("createProject", () => notra.geo.createProject({ body: { name } }));
@@ -67,6 +70,7 @@ const makeWorkspace = (notra: Notra) => {
   });
 
   return {
+    geo,
     listProjects,
     createProject,
     getGeoSettings,
@@ -106,4 +110,4 @@ export class NotraClients extends Context.Service<
     );
 }
 
-export { NOTRA_DASHBOARD_URL } from "../constants/notra";
+export { NOTRA_DASHBOARD_URL, NOTRA_REPORT_DAYS } from "../constants/notra";

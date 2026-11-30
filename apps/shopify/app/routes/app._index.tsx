@@ -25,9 +25,15 @@ const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string) {
     {
       traffic: workspace.getTrafficOverview(projectId, record.primaryHost),
       visibility: workspace.getVisibilityOverview(projectId),
+      engines: workspace
+        .geo("listGeoEngines", (geo) => geo.listGeoEngines({ projectId }))
+        .pipe(
+          Effect.map(({ engines }) => Object.fromEntries(engines.map((engine) => [engine.id, engine.label]))),
+          Effect.orElseSucceed((): Record<string, string> => ({})),
+        ),
       error: Effect.succeed(null),
     },
-    { concurrency: 2 },
+    { concurrency: "unbounded" },
   );
 });
 
@@ -44,7 +50,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         revenue: attributionSummary(shop, ATTRIBUTION_SUMMARY_DAYS),
         notra: loadNotra(shop).pipe(
           Effect.catchTag("ShopNotConnected", () => Effect.succeed(null)),
-          Effect.catch((error) => Effect.succeed({ traffic: null, visibility: null, error: errorMessage(error) })),
+          Effect.catch((error) =>
+            Effect.succeed({
+              traffic: null,
+              visibility: null,
+              engines: {} as Record<string, string>,
+              error: errorMessage(error),
+            }),
+          ),
         ),
       },
       { concurrency: "unbounded" },
@@ -172,7 +185,7 @@ export default function Overview() {
             <s-table-body>
               {visibility.engines.map((engine) => (
                 <s-table-row key={engine.engine}>
-                  <s-table-cell>{engine.engine}</s-table-cell>
+                  <s-table-cell>{data.notra?.engines[engine.engine] ?? engine.engine}</s-table-cell>
                   <s-table-cell>{formatPercent(engine.mentionRate)}</s-table-cell>
                   <s-table-cell>{formatNumber(engine.citations)}</s-table-cell>
                   <s-table-cell>{engine.avgPosition === null ? "-" : engine.avgPosition.toFixed(1)}</s-table-cell>
@@ -215,11 +228,17 @@ export default function Overview() {
       </s-section>
 
       {data.connected ? (
-        <s-section slot="aside" heading="Go deeper">
-          <s-paragraph>Prompts, competitors, citations and content briefs live in the Notra dashboard.</s-paragraph>
-          <s-button href={data.dashboardUrl} target="_blank">
-            Open Notra
-          </s-button>
+        <s-section slot="aside" heading="AI visibility">
+          <s-stack direction="block" gap="base">
+            <s-paragraph>
+              Choose the questions Notra asks AI assistants, track competitors and run scans. Full answers and content
+              briefs live in Notra.
+            </s-paragraph>
+            <s-button href="/app/visibility">Manage prompts</s-button>
+            <s-link href={data.dashboardUrl} target="_blank">
+              Open Notra
+            </s-link>
+          </s-stack>
         </s-section>
       ) : null}
     </s-page>

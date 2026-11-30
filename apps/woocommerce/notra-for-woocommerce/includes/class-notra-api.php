@@ -7,6 +7,7 @@ if (!defined('ABSPATH')) {
 final class Notra_Api
 {
     const BASE_URL = 'https://api.usenotra.com/v1';
+    const DASHBOARD_URL = 'https://app.usenotra.com';
     const REPORT_DAYS = 30;
 
     private $api_key;
@@ -63,9 +64,6 @@ final class Notra_Api
         if ($status === 401) {
             return __('Notra rejected this API key. Check that it is correct and has not been revoked.', 'notra-for-woocommerce');
         }
-        if ($status === 402) {
-            return __('This Notra workspace needs a plan with GEO to use this feature.', 'notra-for-woocommerce');
-        }
         if ($status === 403) {
             return __('This API key is missing a permission. Create a key with read and write access.', 'notra-for-woocommerce');
         }
@@ -75,12 +73,28 @@ final class Notra_Api
         if (is_array($json) && isset($json['error']) && is_string($json['error'])) {
             return $json['error'];
         }
+        if ($status === 402) {
+            return __('This Notra workspace needs a plan with GEO to use this feature.', 'notra-for-woocommerce');
+        }
         return sprintf(__('Notra returned HTTP %d.', 'notra-for-woocommerce'), $status);
     }
 
     private static function project_path($project_id)
     {
         return '/projects/' . rawurlencode($project_id);
+    }
+
+    public static function dashboard_url($path = '')
+    {
+        return (defined('NOTRA_DASHBOARD_URL') ? NOTRA_DASHBOARD_URL : self::DASHBOARD_URL) . $path;
+    }
+
+    /**
+     * Calls a GEO endpoint of the project, such as `/prompts`.
+     */
+    public function geo($method, $project_id, $path, $body = null)
+    {
+        return $this->request($method, self::project_path($project_id) . '/geo' . $path, $body);
     }
 
     public function list_projects()

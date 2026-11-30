@@ -17,3 +17,8 @@ export interface StatusBadge {
   tone: "success" | "critical" | "warning";
   label: string;
 }
+
+export interface AnswerBadge {
+  tone: "success" | "critical";
+  label: string;
+}
