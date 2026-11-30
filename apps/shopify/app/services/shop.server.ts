@@ -1,6 +1,6 @@
 import { NotraClients } from "@notra-ecommerce/core/notra";
 import { Effect } from "effect";
-import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra";
+import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra-env.server";
 import { ProjectNotFound, ShopNotConnected } from "../errors";
 import { Crypto } from "./crypto.server";
 import { Database } from "./database.server";

@@ -91,7 +91,7 @@ final class Notra_Admin
     {
         self::guard('refresh_revenue');
         $summary = Notra_Attribution::summary(true);
-        self::done('revenue', sprintf(__('Checked %1$d orders and found %2$d from AI assistants.', 'notra-for-woocommerce'), $summary['checked'], $summary['orders']));
+        self::done('revenue', sprintf(_n('Checked %1$d order and found %2$d from AI assistants.', 'Checked %1$d orders and found %2$d from AI assistants.', $summary['checked'], 'notra-for-woocommerce'), $summary['checked'], $summary['orders']));
     }
 
     public static function handle_save_key()
@@ -274,7 +274,7 @@ final class Notra_Admin
         } else {
             echo '<div class="notra-cards">';
             foreach (array_slice($summary['sources'], 0, 4) as $row) {
-                echo '<div class="notra-card">' . esc_html(sprintf('%s, %d orders', $row['source'], $row['orders'])) . '<strong>' . esc_html(self::money($row['revenue'], $row['currency'])) . '</strong></div>';
+                echo '<div class="notra-card">' . esc_html(sprintf(_n('%1$s, %2$d order', '%1$s, %2$d orders', $row['orders'], 'notra-for-woocommerce'), $row['source'], $row['orders'])) . '<strong>' . esc_html(self::money($row['revenue'], $row['currency'])) . '</strong></div>';
             }
             echo '</div>';
         }
@@ -394,10 +394,11 @@ final class Notra_Admin
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="notra_select_project">';
             wp_nonce_field('notra_select_project');
             echo '<table class="form-table"><tr><th><label for="notra-project">' . esc_html__('Project for this store', 'notra-for-woocommerce') . '</label></th><td><select id="notra-project" name="project_id">';
+            $default = $current !== '' ? $current : (count($projects) > 0 ? (string) $projects[0]['id'] : 'new');
             foreach ($projects as $project) {
-                echo '<option value="' . esc_attr($project['id']) . '"' . selected($current, $project['id'], false) . '>' . esc_html($project['name']) . '</option>';
+                echo '<option value="' . esc_attr($project['id']) . '"' . selected($default, $project['id'], false) . '>' . esc_html($project['name']) . '</option>';
             }
-            echo '<option value="new"' . selected($current, '', false) . '>' . esc_html__('Create a new project for this store', 'notra-for-woocommerce') . '</option></select> ';
+            echo '<option value="new"' . selected($default, 'new', false) . '>' . esc_html__('Create a new project for this store', 'notra-for-woocommerce') . '</option></select> ';
             submit_button($current !== '' ? __('Switch project', 'notra-for-woocommerce') : __('Start tracking', 'notra-for-woocommerce'), 'primary', 'submit', false);
             if (Notra_Options::is_tracking()) {
                 echo '<p class="description">' . esc_html__('AI crawler requests are sent to Notra from your server, and notra.js counts visits from AI assistants. Human page views from the server are dropped by Notra.', 'notra-for-woocommerce') . '</p>';

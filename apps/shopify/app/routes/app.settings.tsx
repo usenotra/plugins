@@ -2,7 +2,8 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { Effect, Schema } from "effect";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, useActionData, useLoaderData, useNavigation } from "react-router";
-import { LLMS_TXT_PROXY_PATH, NOTRA_APP_URL } from "../constants/notra";
+import { LLMS_TXT_PROXY_PATH } from "../constants/notra";
+import { NOTRA_APP_URL } from "../constants/notra-env.server";
 import { InvalidForm } from "../errors";
 import { runApp, runWithAdmin } from "../runtime.server";
 import { SettingsIntent } from "../schemas/forms";
@@ -27,6 +28,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     shop: session.shop,
     apiKeyEnv: process.env.SHOPIFY_API_KEY ?? "",
+    dashboardUrl: NOTRA_APP_URL,
     connected: Boolean(record?.notraApiKey),
     organizationName: record?.organizationName ?? null,
     projectId: record?.projectId ?? null,
@@ -92,7 +94,11 @@ export default function Settings() {
             <Form method="post">
               <input type="hidden" name="intent" value="select-project" />
               <s-stack direction="block" gap="base">
-                <s-select label="Project for this store" name="projectId" value={data.projectId ?? "new"}>
+                <s-select
+                  label="Project for this store"
+                  name="projectId"
+                  value={data.projectId ?? data.projects[0]?.id ?? "new"}
+                >
                   {data.projects.map((project) => (
                     <s-option key={project.id} value={project.id}>
                       {project.name}
@@ -118,7 +124,7 @@ export default function Settings() {
             <s-stack direction="block" gap="base">
               <s-paragraph>
                 Paste a Notra API key with read and write access. Create one under API Keys in the{" "}
-                <s-link href={NOTRA_APP_URL} target="_blank">
+                <s-link href={data.dashboardUrl} target="_blank">
                   Notra dashboard
                 </s-link>
                 .

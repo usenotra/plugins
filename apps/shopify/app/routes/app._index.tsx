@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { ScoreBadge } from "../components/score-badge";
-import { NOTRA_APP_URL } from "../constants/notra";
+import { NOTRA_APP_URL } from "../constants/notra-env.server";
 import { ATTRIBUTION_SUMMARY_DAYS } from "../constants/shopify";
 import { runApp } from "../runtime.server";
 import { attributionSummary } from "../services/attribution.server";
@@ -12,6 +12,7 @@ import { getShop, workspaceForShop } from "../services/shop.server";
 import { authenticate } from "../shopify.server";
 import { errorMessage } from "../utils/error-message";
 import { formatMoney, formatNumber, formatPercent } from "../utils/format";
+import { plural } from "../utils/plural";
 import { themeEditorUrl } from "../utils/theme-editor";
 
 const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string) {
@@ -54,6 +55,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     connected: Boolean(data.record?.projectId),
     projectName: data.record?.projectName ?? null,
     editorUrl: themeEditorUrl(shop, process.env.SHOPIFY_API_KEY ?? ""),
+    dashboardUrl: NOTRA_APP_URL,
     scores: {
       crawl: data.crawl?.score ?? null,
       products: data.products?.score ?? null,
@@ -190,7 +192,7 @@ export default function Overview() {
           <s-stack direction="inline" gap="large">
             {data.revenue.sources.slice(0, 4).map((row) => (
               <s-box key={`${row.source}-${row.currency}`} padding="base" border="base" borderRadius="base">
-                <s-text color="subdued">{`${row.source}, ${row.orders} orders`}</s-text>
+                <s-text color="subdued">{`${row.source}, ${plural(row.orders, "order", "orders")}`}</s-text>
                 <s-heading>{formatMoney(row.revenue, row.currency)}</s-heading>
               </s-box>
             ))}
@@ -215,7 +217,7 @@ export default function Overview() {
       {data.connected ? (
         <s-section slot="aside" heading="Go deeper">
           <s-paragraph>Prompts, competitors, citations and content briefs live in the Notra dashboard.</s-paragraph>
-          <s-button href={NOTRA_APP_URL} target="_blank">
+          <s-button href={data.dashboardUrl} target="_blank">
             Open Notra
           </s-button>
         </s-section>
