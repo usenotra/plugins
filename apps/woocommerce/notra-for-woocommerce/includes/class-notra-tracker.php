@@ -10,8 +10,6 @@ final class Notra_Tracker
     const ASSET_PATTERN = '/\.(css|js|mjs|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|mp4|webm|mp3|pdf|zip)$/i';
     const STORE_API_PREFIX = '/wp-json/wc/store/';
     const STORE_API_ROUTE = '/wc/store/';
-    const JOURNEY_PARAM = 'ntr';
-    const JOURNEY_PATTERN = '/^[A-Za-z0-9_-]{8,32}$/';
     const TRACING_HEADERS = array('HTTP_TRACEPARENT', 'HTTP_B3', 'HTTP_X_B3_TRACEID');
     const PREFETCH_HEADERS = array('HTTP_SEC_PURPOSE', 'HTTP_PURPOSE', 'HTTP_X_MOZ');
 
@@ -46,51 +44,68 @@ final class Notra_Tracker
         );
     }
 
-    private static function should_capture()
+    private static function request()
+    {
+        $uri = isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '/';
+        $home = home_url();
+        $path = (string) wp_parse_url($uri, PHP_URL_PATH);
+        $base = rtrim((string) wp_parse_url($home, PHP_URL_PATH), '/');
+        if ($base !== '' && strpos($path, $base . '/') === 0) {
+            $path = substr($path, strlen($base));
+        }
+        $method = self::server('REQUEST_METHOD');
+
+        return array(
+            'method' => $method !== '' ? $method : 'GET',
+            'uri' => $uri,
+            'path' => $path,
+            'home' => $home,
+            'user_agent' => self::server('HTTP_USER_AGENT'),
+            'referer' => isset($_SERVER['HTTP_REFERER']) ? esc_url_raw(wp_unslash($_SERVER['HTTP_REFERER'])) : '',
+            'accept' => self::server('HTTP_ACCEPT'),
+            'accept_language' => self::server('HTTP_ACCEPT_LANGUAGE'),
+            'rest_route' => isset($_GET['rest_route']) && is_string($_GET['rest_route']) ? sanitize_text_field(wp_unslash($_GET['rest_route'])) : '',
+            'rest' => defined('REST_REQUEST') && REST_REQUEST,
+            'background' => is_admin() || wp_doing_ajax() || wp_doing_cron() || (defined('WP_CLI') && WP_CLI),
+        );
+    }
+
+    private static function request_kind(array $request)
+    {
+        $method = strtoupper($request['method']);
+        if ($request['background'] || ($method !== 'GET' && $method !== 'HEAD')) {
+            return 'excluded';
+        }
+        $path = $request['path'];
+        if (preg_match('#/llms(-full)?\.txt$#', $path) || preg_match('#^/wp-sitemap[\w-]*\.xml$#', $path)) {
+            return 'discovery';
+        }
+        if (strpos($path, self::STORE_API_PREFIX) === 0 || strpos($request['rest_route'], self::STORE_API_ROUTE) === 0) {
+            return 'store_api';
+        }
+        if ($request['rest'] || $request['rest_route'] !== '' || strpos($path, '/wp-') === 0 || preg_match(self::ASSET_PATTERN, $path)) {
+            return 'excluded';
+        }
+        return 'page';
+    }
+
+    private static function should_capture(array $request, $can_flush)
     {
         if (!Notra_Options::is_tracking()) {
             return false;
         }
-        if (is_admin() || wp_doing_ajax() || wp_doing_cron() || (defined('WP_CLI') && WP_CLI)) {
+        $kind = self::request_kind($request);
+        if ($kind === 'excluded' || ($kind === 'store_api' && !Notra_Agents::looks_like_agent($request['user_agent']))) {
             return false;
         }
-        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))) : 'GET';
-        if ($method !== 'GET' && $method !== 'HEAD') {
-            return false;
-        }
-        $path = self::site_path();
-        if (preg_match('/\/llms(-full)?\.txt$/', $path) || preg_match('#^/wp-sitemap[\w-]*\.xml$#', $path)) {
-            return true;
-        }
-        // AI shopping agents read products and prices through the Store API.
-        $rest_route = isset($_GET['rest_route']) ? sanitize_text_field(wp_unslash($_GET['rest_route'])) : '';
-        if (strpos($path, self::STORE_API_PREFIX) === 0 || strpos($rest_route, self::STORE_API_ROUTE) === 0) {
-            return Notra_Agents::looks_like_agent(self::server('HTTP_USER_AGENT'));
-        }
-        if ((defined('REST_REQUEST') && REST_REQUEST) || strpos($path, '/wp-') === 0) {
-            return false;
-        }
-        return !preg_match(self::ASSET_PATTERN, $path);
+        return $can_flush
+            || Notra_Agents::looks_like_agent($request['user_agent'])
+            || Notra_Agents::source_from_referrer($request['referer']) !== null;
     }
 
-    /**
-     * The request path relative to the site, so a store installed in a subdirectory matches the same rules.
-     */
-    private static function site_path()
+    private static function request_url(array $request)
     {
-        $path = (string) wp_parse_url(self::server('REQUEST_URI'), PHP_URL_PATH);
-        $base = rtrim((string) wp_parse_url(home_url('/'), PHP_URL_PATH), '/');
-        return $base !== '' && strpos($path, $base . '/') === 0 ? substr($path, strlen($base)) : $path;
-    }
-
-    /**
-     * REQUEST_URI already holds the subdirectory of a store installed in one, so only the origin comes from home_url().
-     * esc_url_raw keeps percent-encoded paths that sanitize_text_field would strip.
-     */
-    private static function request_url()
-    {
-        $uri = isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '/';
-        return esc_url_raw(preg_replace('#^(https?://[^/]+).*$#i', '$1', home_url()) . $uri);
+        return esc_url_raw(preg_replace('#^(https?://[^/]+).*$#i', '$1', $request['home']) . $request['uri']);
     }
 
     private static function is_https()
@@ -129,44 +144,34 @@ final class Notra_Tracker
         foreach (self::TRACING_HEADERS as $key) {
             $tracing = $tracing || isset($_SERVER[$key]);
         }
+        $fetch_mode = self::server('HTTP_SEC_FETCH_MODE');
         return array(
             'clientHints' => isset($_SERVER['HTTP_SEC_CH_UA']),
-            'fetchMode' => self::server('HTTP_SEC_FETCH_MODE') !== '' ? self::server('HTTP_SEC_FETCH_MODE') : null,
+            'fetchMode' => $fetch_mode !== '' ? $fetch_mode : null,
             'tracing' => $tracing,
             'prefetch' => $prefetch,
         );
     }
 
-    public static function journey_id()
-    {
-        $value = isset($_GET[self::JOURNEY_PARAM]) ? sanitize_text_field(wp_unslash($_GET[self::JOURNEY_PARAM])) : '';
-        return preg_match(self::JOURNEY_PATTERN, $value) ? $value : '';
-    }
-
     public static function capture()
     {
-        if (!self::should_capture()) {
+        $request = self::request();
+        $can_flush = function_exists('fastcgi_finish_request');
+        if (!self::should_capture($request, $can_flush)) {
             return;
         }
 
-        $user_agent = self::server('HTTP_USER_AGENT');
-        $referer = isset($_SERVER['HTTP_REFERER']) ? esc_url_raw(wp_unslash($_SERVER['HTTP_REFERER'])) : '';
-        $flushed = function_exists('fastcgi_finish_request');
-        // Without fastcgi_finish_request the send happens before the response ends, so only send known agents and AI referrals.
-        if (!$flushed && !Notra_Agents::looks_like_agent($user_agent) && Notra_Agents::source_from_referrer($referer) === null) {
-            return;
-        }
         $country = strtoupper(self::server('HTTP_CF_IPCOUNTRY'));
 
         $payload = array_filter(array(
             'timestamp' => gmdate('c'),
-            'method' => self::server('REQUEST_METHOD') !== '' ? self::server('REQUEST_METHOD') : 'GET',
-            'url' => self::request_url(),
+            'method' => $request['method'],
+            'url' => Notra_Journey::event_url(self::request_url($request)),
             'ip' => self::client_ip(),
-            'userAgent' => $user_agent,
-            'referer' => $referer,
-            'accept' => self::server('HTTP_ACCEPT'),
-            'acceptLanguage' => self::server('HTTP_ACCEPT_LANGUAGE'),
+            'userAgent' => $request['user_agent'],
+            'referer' => $request['referer'],
+            'accept' => $request['accept'],
+            'acceptLanguage' => $request['accept_language'],
             'status' => http_response_code() ?: 200,
             'signals' => self::signals(),
             'geo' => preg_match('/^[A-Z]{2}$/', $country) && $country !== 'XX' ? array('country' => $country) : null,
@@ -174,7 +179,7 @@ final class Notra_Tracker
             return $value !== '' && $value !== null;
         });
 
-        if ($flushed) {
+        if ($can_flush) {
             fastcgi_finish_request();
         }
 
@@ -184,8 +189,8 @@ final class Notra_Tracker
                 'Content-Type' => 'application/json',
             ),
             'body' => wp_json_encode($payload),
-            'timeout' => $flushed ? 2 : 0.5,
-            'blocking' => $flushed,
+            'timeout' => $can_flush ? 2 : 0.5,
+            'blocking' => $can_flush,
         ));
     }
 }

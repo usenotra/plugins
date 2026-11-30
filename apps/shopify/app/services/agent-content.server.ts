@@ -1,14 +1,13 @@
 import { htmlToMarkdown } from "@notra-ecommerce/core/html-text";
-import { buildLlmsTxt } from "@notra-ecommerce/core/llms";
-import { markdownLabel } from "@notra-ecommerce/core/markdown-label";
+import { buildLlmsTxt, markdownLabel } from "@notra-ecommerce/core/llms";
 import { GeoIngest } from "@notra-ecommerce/core/notra-ingest";
 import type { GeoRequestPayload } from "@notra-ecommerce/core/types/notra";
+import type { Shop } from "@prisma/client";
 import { DateTime, Effect } from "effect";
 import { APP_PROXY_PREFIX } from "../constants/notra";
 import { LLMS_ARTICLE_LIMIT, LLMS_PRODUCT_LIMIT } from "../constants/shopify";
+import { isAgentCatalogProduct, productPageUrl } from "../utils/product";
 import { Crypto } from "./crypto.server";
-import { getShop } from "./shop.server";
-import { isPublishedOnline, productPageUrl } from "../utils/product";
 import { getProductByHandle, getShopInfo, getStoreIndex, listArticles, listProducts } from "./shopify-admin.server";
 
 export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
@@ -33,7 +32,7 @@ export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
       },
       {
         title: "Products",
-        links: products.filter(isPublishedOnline).map((product) => ({
+        links: products.filter(isAgentCatalogProduct).map((product) => ({
           title: product.title,
           url: `${base}${APP_PROXY_PREFIX}/products/${product.handle}.md`,
           description: `${product.priceRangeV2.minVariantPrice.amount} ${product.priceRangeV2.minVariantPrice.currencyCode}. ${htmlToMarkdown(product.descriptionHtml)}`,
@@ -68,7 +67,7 @@ export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
 
 export const renderProductMarkdown = Effect.fn("AgentContent.productMarkdown")(function* (handle: string) {
   const [info, product] = yield* Effect.all([getShopInfo, getProductByHandle(handle)], { concurrency: 2 });
-  if (!product || !isPublishedOnline(product)) {
+  if (!product || !isAgentCatalogProduct(product)) {
     return null;
   }
   const price = product.priceRangeV2.minVariantPrice;
@@ -87,12 +86,11 @@ export const renderProductMarkdown = Effect.fn("AgentContent.productMarkdown")(f
 });
 
 export const trackAgentRequest = Effect.fn("AgentContent.track")(function* (
-  shop: string,
+  record: Shop | null,
   request: Request,
   storefrontPath: string,
   status: number,
 ) {
-  const record = yield* getShop(shop);
   if (!record?.trackingToken) {
     return;
   }
@@ -105,7 +103,7 @@ export const trackAgentRequest = Effect.fn("AgentContent.track")(function* (
   const payload: GeoRequestPayload = {
     timestamp: DateTime.formatIso(now),
     method: request.method,
-    url: `https://${record.primaryHost ?? shop}${storefrontPath}`,
+    url: `https://${record.primaryHost ?? record.shop}${storefrontPath}`,
     ip: header("x-forwarded-for")?.split(",")[0]?.trim(),
     userAgent: header("user-agent"),
     referer: header("referer"),

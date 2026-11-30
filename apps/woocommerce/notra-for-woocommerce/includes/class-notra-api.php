@@ -8,7 +8,6 @@ final class Notra_Api
 {
     const BASE_URL = 'https://api.usenotra.com/v1';
     const DASHBOARD_URL = 'https://app.usenotra.com';
-    const REPORT_DAYS = 30;
 
     private $api_key;
     private $organization_id;
@@ -114,13 +113,13 @@ final class Notra_Api
 
     public function traffic_overview($project_id, $host)
     {
-        $query = http_build_query(array('days' => self::REPORT_DAYS, 'host' => $host));
+        $query = http_build_query(array('days' => Notra_Policy::report_days(), 'host' => $host));
         return $this->request('GET', self::project_path($project_id) . '/geo/traffic/overview?' . $query);
     }
 
     public function visibility_overview($project_id)
     {
-        return $this->request('GET', self::project_path($project_id) . '/geo/visibility/overview?days=' . self::REPORT_DAYS);
+        return $this->request('GET', self::project_path($project_id) . '/geo/visibility/overview?days=' . Notra_Policy::report_days());
     }
 
     public function add_tracked_domains($project_id, array $hosts)

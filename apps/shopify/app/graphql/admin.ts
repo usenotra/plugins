@@ -19,6 +19,8 @@ const PRODUCT_FIELDS = `#graphql
     descriptionHtml
     productType
     vendor
+    status
+    isGiftCard
     onlineStoreUrl
     publishedAt
     seo { title description }

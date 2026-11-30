@@ -1,9 +1,9 @@
+import { NOTRA_REPORT_DAYS } from "@notra-ecommerce/core/policy";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { Effect } from "effect";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { ScoreBadge } from "../components/score-badge";
-import { NOTRA_REPORT_DAYS } from "@notra-ecommerce/core/notra";
 import { NOTRA_APP_URL } from "../constants/notra-env.server";
 import { ATTRIBUTION_SUMMARY_DAYS } from "../constants/shopify";
 import { runApp } from "../runtime.server";
@@ -15,6 +15,7 @@ import { errorMessage } from "../utils/error-message";
 import { formatMoney, formatNumber, formatPercent } from "../utils/format";
 import { plural } from "../utils/plural";
 import { themeEditorUrl } from "../utils/theme-editor";
+import { engineLabels } from "../utils/visibility";
 
 const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string) {
   const { record, workspace } = yield* workspaceForShop(shop);
@@ -22,33 +23,34 @@ const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string) {
   if (!projectId) {
     return null;
   }
-  return yield* Effect.all(
+  const days = NOTRA_REPORT_DAYS;
+  const trafficParams = { projectId, days, ...(record.primaryHost ? { host: record.primaryHost } : {}) };
+  const { traffic, aiVisitors, visibility, engines } = yield* Effect.all(
     {
-      traffic: workspace.getTrafficOverview(projectId, record.primaryHost),
+      traffic: workspace.geo("getGeoTrafficOverview", trafficParams),
       // Shopify has no server logs, so visits from assistants only reach Notra through notra.js.
-      aiVisitors: workspace
-        .geo("getGeoWebAnalytics", (geo) =>
-          geo.getGeoWebAnalytics({
-            projectId,
-            days: NOTRA_REPORT_DAYS,
-            ...(record.primaryHost ? { host: record.primaryHost } : {}),
-          }),
-        )
-        .pipe(
-          Effect.map((web) => web.totals.aiVisitors),
-          Effect.orElseSucceed(() => null),
-        ),
-      visibility: workspace.getVisibilityOverview(projectId),
-      engines: workspace
-        .geo("listGeoEngines", (geo) => geo.listGeoEngines({ projectId }))
-        .pipe(
-          Effect.map(({ engines }) => Object.fromEntries(engines.map((engine) => [engine.id, engine.label]))),
-          Effect.orElseSucceed((): Record<string, string> => ({})),
-        ),
-      error: Effect.succeed(null),
+      aiVisitors: workspace.geo("getGeoWebAnalytics", trafficParams).pipe(
+        Effect.map((web) => web.totals.aiVisitors),
+        Effect.orElseSucceed(() => null),
+      ),
+      visibility: workspace.geo("getGeoVisibilityOverview", { projectId, days }),
+      engines: workspace.geo("listGeoEngines", { projectId }).pipe(
+        Effect.map((result) => result.engines),
+        Effect.orElseSucceed(() => []),
+      ),
     },
     { concurrency: "unbounded" },
   );
+  const label = engineLabels(engines);
+  return {
+    traffic,
+    aiVisitors,
+    visibility: {
+      ...visibility,
+      engines: visibility.engines.map((engine) => ({ ...engine, label: label(engine.engine) })),
+    },
+    error: null,
+  };
 });
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -69,7 +71,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
               traffic: null,
               aiVisitors: null,
               visibility: null,
-              engines: {} as Record<string, string>,
               error: errorMessage(error),
             }),
           ),
@@ -189,7 +190,7 @@ export default function Overview() {
       ) : null}
 
       {visibility && visibility.engines.length > 0 ? (
-        <s-section heading="AI visibility, last 30 days">
+        <s-section heading={`AI visibility, last ${NOTRA_REPORT_DAYS} days`}>
           <s-table>
             <s-table-header-row>
               <s-table-header listSlot="primary">Engine</s-table-header>
@@ -200,7 +201,7 @@ export default function Overview() {
             <s-table-body>
               {visibility.engines.map((engine) => (
                 <s-table-row key={engine.engine}>
-                  <s-table-cell>{data.notra?.engines[engine.engine] ?? engine.engine}</s-table-cell>
+                  <s-table-cell>{engine.label}</s-table-cell>
                   <s-table-cell>{formatPercent(engine.mentionRate)}</s-table-cell>
                   <s-table-cell>{formatNumber(engine.citations)}</s-table-cell>
                   <s-table-cell>{engine.avgPosition === null ? "-" : engine.avgPosition.toFixed(1)}</s-table-cell>

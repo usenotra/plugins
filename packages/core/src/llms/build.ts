@@ -1,5 +1,9 @@
 import type { LlmsTxtInput } from "../types/llms";
-import { markdownLabel } from "../utils/markdown-label";
+
+/** Escapes text for a Markdown link label, so brackets in a product title don't end the link early. */
+export function markdownLabel(value: string) {
+  return line(value).replace(/[\\[\]]/g, (char) => `\\${char}`);
+}
 
 function line(value: string) {
   return value.replace(/\s+/g, " ").trim();

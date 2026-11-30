@@ -24,7 +24,7 @@ final class Notra_Html
         return preg_match_all('/<' . $tag . '[\s>]/i', (string) $html);
     }
 
-    public static function to_markdown($html)
+    public static function to_markdown($html, ?callable $link = null)
     {
         $html = preg_replace('/<(script|style)[^>]*>[\s\S]*?<\/\1>/i', '', (string) $html);
         $html = preg_replace_callback('/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/i', function ($m) {
@@ -33,8 +33,8 @@ final class Notra_Html
         $html = preg_replace_callback('/<li[^>]*>([\s\S]*?)<\/li>/i', function ($m) {
             return "\n- " . trim(wp_strip_all_tags($m[1]));
         }, $html);
-        $html = preg_replace_callback('/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i', function ($m) {
-            return '[' . trim(wp_strip_all_tags($m[2])) . '](' . $m[1] . ')';
+        $html = preg_replace_callback('/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i', function ($m) use ($link) {
+            return '[' . trim(wp_strip_all_tags($m[2])) . '](' . ($link === null ? $m[1] : $link($m[1])) . ')';
         }, $html);
         $html = preg_replace('/<(strong|b)>([\s\S]*?)<\/\1>/i', '**$2**', $html);
         $html = preg_replace('/<(em|i)>([\s\S]*?)<\/\1>/i', '_$2_', $html);

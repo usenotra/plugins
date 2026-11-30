@@ -18,7 +18,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     Effect.all({
       record: getShop(session.shop),
       projects: workspaceForShop(session.shop).pipe(
-        Effect.flatMap(({ workspace }) => workspace.listProjects),
+        Effect.flatMap(({ workspace }) => workspace.geo("listProjects")),
         Effect.map((result) => result.projects),
         Effect.orElseSucceed(() => []),
       ),

@@ -6,7 +6,7 @@ Notra's e-commerce plugins: a Bun + Turborepo monorepo.
 - `apps/woocommerce`: WordPress plugin in PHP (`notra-for-woocommerce/`).
 - `packages/core`: shared TypeScript in Effect v4: AI agent list, robots.txt parser, AI referral detection, crawl checker, llms.txt builder, and the Notra client built on `@usenotra/sdk`.
 
-`packages/core/data/ai-agents.json` is the single source for AI crawler tokens, user agents and AI referrer hosts. The Shopify app imports it through core; the WooCommerce build copies it into the plugin (`bun run sync-data`). Edit only that file.
+`packages/core/data/ai-agents.json` is the single source for AI crawler tokens, user agents and AI referrer hosts, and `packages/core/data/plugin-policy.json` for rules both plugins share: the report window, prompt length limits, answer paging and crawl block signals. The Shopify app imports them through core; the WooCommerce build copies them into the plugin (`bun run sync-data`). Edit only those files.
 
 ## Learning more about Effect
 

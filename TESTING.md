@@ -220,7 +220,7 @@ The app proxy forwards the visitor's `User-Agent`, `Referer` and `Accept` header
 
 6. Overview: AI traffic and visibility cards should load. With a key that has no GEO plan, you should see the plan message instead of an error page.
 7. Agent requests to `llms.txt` and product Markdown on the app proxy get `?ntr=` links and `Cache-Control: private, no-store`, like on WooCommerce.
-8. **AI visibility** page: run the same steps as the WooCommerce AI visibility tab. Suggested competitors only stay until the page reloads.
+8. **AI visibility** page: run steps 1, 3, 4 and 5 of the WooCommerce AI visibility tab. Shopify has no **Refresh** link (reload the page while a scan runs) and **Remove** doesn't ask for confirmation. Suggested competitors stay listed while you track them one by one, until the page reloads.
 
 ### Webhooks and uninstall
 

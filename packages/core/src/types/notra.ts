@@ -1,33 +1,10 @@
-import type {
-  CreateProjectResult,
-  GeoRequestPayload as SdkGeoRequestPayload,
-  GetGeoSettingsResult,
-  GetGeoTrafficOverviewResult,
-  GetGeoVisibilityOverviewResult,
-  IssueGeoIngestTokenResult,
-  ListGeoPromptResultSummariesResult,
-  ListProjectsResult,
-  UpdateGeoSettingsParams,
-} from "../types/sdk";
+import type { ListGeoPromptResultSummariesResult } from "@usenotra/sdk";
 
-export type NotraProjectList = ListProjectsResult;
-export type NotraProject = ListProjectsResult["projects"][number];
-export type NotraCreatedProject = CreateProjectResult;
-export type NotraGeoSettingsResult = GetGeoSettingsResult;
-export type NotraGeoSettingsBody = UpdateGeoSettingsParams["body"];
-export type NotraIngestToken = IssueGeoIngestTokenResult;
-export type NotraTrafficOverview = GetGeoTrafficOverviewResult;
-export type NotraVisibilityOverview = GetGeoVisibilityOverviewResult;
-export type GeoRequestPayload = SdkGeoRequestPayload;
+export type { GeoRequestPayload } from "@usenotra/sdk/geo";
 
 export interface NotraCredentials {
   readonly apiKey: string;
   readonly organizationId?: string | undefined;
-}
-
-export interface NotraClientsOptions {
-  readonly baseUrl?: string | undefined;
-  readonly userAgent: string;
 }
 
 export interface NotraTrackerConfig {

@@ -12,6 +12,7 @@ final class Notra_Plugin
         Notra_Tracker::register();
         if (is_admin()) {
             Notra_Admin::register();
+            Notra_Visibility_Admin::register();
         }
     }
 

@@ -1,21 +1,30 @@
 import { NotraApiError } from "@notra-ecommerce/core/errors";
-import { NOTRA_REPORT_DAYS } from "@notra-ecommerce/core/notra";
-import { Effect } from "effect";
 import type { NotraWorkspace } from "@notra-ecommerce/core/notra";
-import type { GeoPromptResultSummary } from "@notra-ecommerce/core/types/notra";
 import {
+  GEO_ANSWER_PAGE_LIMIT,
+  GEO_ANSWER_PAGE_SIZE,
   GEO_PROMPT_MAX_LENGTH,
   GEO_PROMPT_MIN_LENGTH,
-  GEO_PROMPT_RESULTS_LIMIT,
-  GEO_PROMPT_RESULTS_PAGES,
-} from "../constants/notra";
+  NOTRA_REPORT_DAYS,
+} from "@notra-ecommerce/core/policy";
+import type { GeoPromptResultSummary } from "@notra-ecommerce/core/types/notra";
+import { Effect, Option, Schema } from "effect";
+import { NOTRA_APP_URL } from "../constants/notra-env.server";
+import { SCAN_RUNNING_STATUS } from "../constants/visibility";
 import { InvalidForm, ProjectNotFound } from "../errors";
-import type { VisibilityIntent } from "../schemas/forms";
+import { AnswerCursor } from "../schemas/visibility";
+import type {
+  AnswerBadge,
+  VisibilityActionResult,
+  VisibilityCommand,
+  VisibilityPage,
+  VisibilityReport,
+} from "../types/visibility";
 import { normalizeDomain } from "../utils/domain";
+import { errorMessage } from "../utils/error-message";
 import { plural } from "../utils/plural";
+import { answerBadge, engineLabels } from "../utils/visibility";
 import { workspaceForShop } from "./shop.server";
-
-const SCAN_RUNNING_STATUS = 409;
 
 const connectedProject = Effect.fn("Visibility.project")(function* (shop: string) {
   const { record, workspace } = yield* workspaceForShop(shop);
@@ -25,48 +34,105 @@ const connectedProject = Effect.fn("Visibility.project")(function* (shop: string
   return { record, workspace, projectId: record.projectId };
 });
 
-/** The latest answer per prompt and engine. The API pages them, so a project with many prompts needs several pages. */
 const latestAnswers = Effect.fn("Visibility.latestAnswers")(function* (workspace: NotraWorkspace, projectId: string) {
   const results: GeoPromptResultSummary[] = [];
   let cursor: number | undefined;
-  for (let page = 0; page < GEO_PROMPT_RESULTS_PAGES; page += 1) {
-    const response = yield* workspace.geo("listGeoPromptResultSummaries", (geo) =>
-      geo.listGeoPromptResultSummaries({ projectId, limit: GEO_PROMPT_RESULTS_LIMIT, ...(cursor ? { cursor } : {}) }),
-    );
-    results.push(...response.results);
-    if (response.nextCursor === null) {
+  for (let page = 0; page < GEO_ANSWER_PAGE_LIMIT; page += 1) {
+    const response = yield* workspace
+      .geo("listGeoPromptResultSummaries", { projectId, limit: GEO_ANSWER_PAGE_SIZE, cursor })
+      .pipe(Effect.orElseSucceed(() => null));
+    if (!response) {
       break;
     }
-    cursor = Number(response.nextCursor);
+    results.push(...response.results);
+    if (response.nextCursor === null) {
+      return { results, complete: true };
+    }
+
+    const next = Schema.decodeUnknownOption(AnswerCursor)(response.nextCursor);
+    if (Option.isNone(next) || next.value <= (cursor ?? 0)) {
+      break;
+    }
+    cursor = next.value;
   }
-  return results;
+  return { results, complete: false };
 });
 
-export const loadVisibility = Effect.fn("Visibility.load")(function* (shop: string) {
+const loadReport = Effect.fn("Visibility.report")(function* (shop: string) {
   const { record, workspace, projectId } = yield* connectedProject(shop);
   const optional = <A, E, R>(effect: Effect.Effect<A, E, R>) => effect.pipe(Effect.orElseSucceed(() => null));
-  return yield* Effect.all(
+  const report = yield* Effect.all(
     {
-      prompts: workspace.geo("listGeoPrompts", (geo) => geo.listGeoPrompts({ projectId })),
-      competitors: workspace.geo("listGeoCompetitors", (geo) => geo.listGeoCompetitors({ projectId })),
-      suggestions: optional(
-        workspace.geo("listGeoPromptSuggestions", (geo) => geo.listGeoPromptSuggestions({ projectId })),
-      ),
-      scans: optional(workspace.geo("listGeoScans", (geo) => geo.listGeoScans({ projectId, limit: 1 }))),
-      overview: optional(workspace.getVisibilityOverview(projectId)),
-      results: optional(latestAnswers(workspace, projectId)),
-      share: optional(
-        workspace.geo("getGeoVisibilityCompetitorShare", (geo) =>
-          geo.getGeoVisibilityCompetitorShare({ projectId, days: NOTRA_REPORT_DAYS }),
-        ),
-      ),
-      engines: optional(workspace.geo("listGeoEngines", (geo) => geo.listGeoEngines({ projectId }))),
-      projectId: Effect.succeed(projectId),
-      storeHost: Effect.succeed(record.primaryHost ?? shop),
+      prompts: workspace.geo("listGeoPrompts", { projectId }),
+      competitors: workspace.geo("listGeoCompetitors", { projectId }),
+      suggestions: optional(workspace.geo("listGeoPromptSuggestions", { projectId })),
+      scans: optional(workspace.geo("listGeoScans", { projectId, limit: 1 })),
+      overview: optional(workspace.geo("getGeoVisibilityOverview", { projectId, days: NOTRA_REPORT_DAYS })),
+      answers: latestAnswers(workspace, projectId),
+      share: optional(workspace.geo("getGeoVisibilityCompetitorShare", { projectId, days: NOTRA_REPORT_DAYS })),
+      engines: optional(workspace.geo("listGeoEngines", { projectId })),
     },
     { concurrency: "unbounded" },
   );
+
+  const label = engineLabels(report.engines?.engines ?? []);
+  const answers = new Map<string, AnswerBadge[]>();
+  for (const answer of report.answers.results) {
+    const badge = answerBadge(answer, label(answer.engine));
+    const badges = answers.get(answer.promptId);
+    if (badges) {
+      badges.push(badge);
+    } else {
+      answers.set(answer.promptId, [badge]);
+    }
+  }
+
+  const mentions = new Map((report.share?.points ?? []).map((point) => [point.brand.toLowerCase(), point.mentions]));
+  const engines = (report.overview?.engines ?? []).map((engine) => ({ ...engine, label: label(engine.engine) }));
+  const projectQuery = `?project=${encodeURIComponent(projectId)}`;
+  const geoUrl = `${NOTRA_APP_URL}/${encodeURIComponent(report.prompts.organization.slug)}/geo`;
+
+  return {
+    scan: report.scans?.scans[0] ?? null,
+    engines,
+    ownMentions: engines.reduce((sum, engine) => sum + engine.mentions, 0),
+    storeHost: record.primaryHost ?? shop,
+    prompts: report.prompts.prompts.map(({ id, prompt, enabled, source }) => ({
+      id,
+      prompt,
+      enabled,
+      auto: source === "auto",
+      answers: answers.get(id) ?? [],
+    })),
+    answersComplete: report.answers.complete,
+    suggestions: (report.suggestions?.suggestions ?? []).map(({ id, prompt, keywords }) => ({
+      id,
+      prompt,
+      searchClicks: keywords.reduce((sum, keyword) => sum + keyword.clicks, 0),
+    })),
+    competitors: report.competitors.competitors.map(({ id, name, domain }) => ({
+      id,
+      name,
+      domain,
+      mentions: mentions.get(name.toLowerCase()) ?? 0,
+    })),
+    links: {
+      prompts: `${geoUrl}/prompts${projectQuery}`,
+      gaps: `${geoUrl}/gaps${projectQuery}`,
+      geo: `${geoUrl}${projectQuery}`,
+    },
+  } satisfies VisibilityReport;
 });
+
+export const loadVisibility = (shop: string) =>
+  loadReport(shop).pipe(
+    Effect.map((report): VisibilityPage => ({ report, error: null })),
+    Effect.catchTags({
+      ShopNotConnected: () => Effect.succeed({ report: null, error: null }),
+      ProjectNotFound: () => Effect.succeed({ report: null, error: null }),
+    }),
+    Effect.catch((error) => Effect.succeed({ report: null, error: errorMessage(error) })),
+  );
 
 const promptRows = (text: string) =>
   Effect.gen(function* () {
@@ -86,82 +152,72 @@ const promptRows = (text: string) =>
     return rows.map((prompt) => ({ prompt }));
   });
 
+const done = (notice: string): VisibilityActionResult => ({ kind: "done", notice });
+
 export const handleVisibilityIntent = Effect.fn("Visibility.handleIntent")(function* (
   shop: string,
-  intent: typeof VisibilityIntent.Type,
+  intent: VisibilityCommand,
 ) {
   const { record, workspace, projectId } = yield* connectedProject(shop);
   switch (intent.intent) {
     case "add-prompts": {
       const rows = yield* promptRows(intent.prompts);
-      const result = yield* workspace.geo("importGeoPrompts", (geo) =>
-        geo.importGeoPrompts({ projectId, body: { rows } }),
-      );
+      const result = yield* workspace.geo("importGeoPrompts", { projectId, body: { rows } });
       const skipped = result.skipped > 0 ? ` ${result.skipped} already tracked.` : "";
-      return {
-        notice: `Added ${plural(result.imported, "prompt", "prompts")}.${skipped} Run a scan to see the answers.`,
-      };
+      return done(`Added ${plural(result.imported, "prompt", "prompts")}.${skipped} Run a scan to see the answers.`);
     }
     case "set-prompt": {
       const enabled = intent.enabled === "true";
-      yield* workspace.geo("updateGeoPrompt", (geo) =>
-        geo.updateGeoPrompt({ projectId, promptId: intent.promptId, body: { enabled } }),
-      );
-      return { notice: enabled ? "Prompt is tracked again." : "Prompt paused. Scans skip it until you resume it." };
+      yield* workspace.geo("updateGeoPrompt", { projectId, promptId: intent.promptId, body: { enabled } });
+      return done(enabled ? "Prompt is tracked again." : "Prompt paused. Scans skip it until you resume it.");
     }
     case "delete-prompt": {
-      yield* workspace.geo("deleteGeoPrompt", (geo) => geo.deleteGeoPrompt({ projectId, promptId: intent.promptId }));
-      return { notice: "Prompt removed." };
+      yield* workspace.geo("deleteGeoPrompt", { projectId, promptId: intent.promptId });
+      return done("Prompt removed.");
     }
     case "accept-suggestion": {
-      yield* workspace.geo("acceptGeoPromptSuggestion", (geo) =>
-        geo.acceptGeoPromptSuggestion({ projectId, suggestionId: intent.suggestionId }),
-      );
-      return { notice: "Suggestion added to your prompts." };
+      yield* workspace.geo("acceptGeoPromptSuggestion", { projectId, suggestionId: intent.suggestionId });
+      return done("Suggestion added to your prompts.");
     }
     case "dismiss-suggestion": {
-      yield* workspace.geo("dismissGeoPromptSuggestion", (geo) =>
-        geo.dismissGeoPromptSuggestion({ projectId, suggestionId: intent.suggestionId }),
-      );
-      return { notice: "Suggestion dismissed." };
+      yield* workspace.geo("dismissGeoPromptSuggestion", { projectId, suggestionId: intent.suggestionId });
+      return done("Suggestion dismissed.");
     }
     case "run-scan": {
-      yield* workspace
-        .geo("createGeoScan", (geo) => geo.createGeoScan({ projectId }))
-        .pipe(
-          Effect.catchIf(
-            (error) => error instanceof NotraApiError && error.status === SCAN_RUNNING_STATUS,
-            () =>
-              Effect.fail(
-                new InvalidForm({ message: "A scan is already running. Its answers show up here as they arrive." }),
-              ),
-          ),
-        );
-      return { notice: "Scan started. Answers arrive over the next few minutes." };
+      yield* workspace.geo("createGeoScan", { projectId }).pipe(
+        Effect.catchIf(
+          (error) => error instanceof NotraApiError && error.status === SCAN_RUNNING_STATUS,
+          () =>
+            Effect.fail(
+              new InvalidForm({ message: "A scan is already running. Its answers show up here as they arrive." }),
+            ),
+        ),
+      );
+      return done("Scan started. Answers arrive over the next few minutes.");
     }
     case "add-competitor": {
       const name = intent.name.trim();
-      yield* workspace.geo("upsertGeoCompetitor", (geo) =>
-        geo.upsertGeoCompetitor({ projectId, body: { name, domain: normalizeDomain(intent.domain ?? "") } }),
-      );
-      return { notice: `Tracking ${name} in AI answers.` };
+      yield* workspace.geo("upsertGeoCompetitor", {
+        projectId,
+        body: { name, domain: normalizeDomain(intent.domain ?? "") },
+      });
+      return done(`Tracking ${name} in AI answers.`);
     }
     case "remove-competitor": {
-      yield* workspace.geo("deleteGeoCompetitor", (geo) => geo.deleteGeoCompetitor({ projectId, name: intent.name }));
-      return { notice: `Stopped tracking ${intent.name}.` };
+      yield* workspace.geo("deleteGeoCompetitor", { projectId, name: intent.name });
+      return done(`Stopped tracking ${intent.name}.`);
     }
     case "suggest-competitors": {
       const domain = record.primaryHost ?? shop;
-      const result = yield* workspace.geo("suggestGeoCompetitors", (geo) =>
-        geo.suggestGeoCompetitors({ projectId, domain }),
-      );
+      const result = yield* workspace.geo("suggestGeoCompetitors", { projectId, domain });
       return {
+        kind: "competitors",
         notice:
           result.competitors.length > 0
             ? "Here are competitors Notra found for your store."
             : "Notra found no competitors for your store. Add them by name instead.",
-        competitorSuggestions: result.competitors,
-      };
+        competitors: result.competitors,
+      } satisfies VisibilityActionResult;
     }
   }
 });

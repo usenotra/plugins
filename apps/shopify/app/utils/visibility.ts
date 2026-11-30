@@ -1,13 +1,13 @@
-import type { AnswerBadge } from "../types/components";
+import type { GeoPromptResultSummary } from "@notra-ecommerce/core/types/notra";
+import type { ListGeoEnginesResult } from "@usenotra/sdk";
+import type { AnswerBadge } from "../types/visibility";
 
-interface AnswerSummary {
-  engine: string;
-  mentioned: boolean;
-  position: number | null;
-  ownedSourceCited: boolean;
+export function engineLabels(engines: ListGeoEnginesResult["engines"]) {
+  const labels = new Map(engines.map(({ id, label }) => [id, label]));
+  return (engine: string) => labels.get(engine) ?? engine;
 }
 
-export function answerBadge(answer: AnswerSummary, engineLabel: string): AnswerBadge {
+export function answerBadge(answer: GeoPromptResultSummary, engineLabel: string): AnswerBadge {
   const rank = answer.position === null ? "mentioned" : `#${answer.position}`;
   const label = answer.mentioned ? `${engineLabel}: ${rank}` : `${engineLabel}: not mentioned`;
   return {

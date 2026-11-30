@@ -7,8 +7,6 @@ if (!defined('ABSPATH')) {
 final class Notra_Crawl
 {
     const BROWSER_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
-    const BLOCK_STATUSES = array(401, 403, 406, 429, 451, 503);
-    const CHALLENGE_MARKERS = array('cf-chl-', 'Just a moment...', 'Attention Required!');
     const TIMEOUT = 10;
 
     private static function fetch_many(array $requests)
@@ -57,11 +55,12 @@ final class Notra_Crawl
 
     private static function page($status, $url, $body, $robots_header, $challenge_header)
     {
+        $policy = Notra_Policy::crawl();
         $challenged = $challenge_header === 'challenge';
-        foreach (self::CHALLENGE_MARKERS as $marker) {
+        foreach ($policy['challengeMarkers'] as $marker) {
             $challenged = $challenged || strpos((string) $body, $marker) !== false;
         }
-        $blocked_status = in_array((int) $status, self::BLOCK_STATUSES, true);
+        $blocked_status = in_array((int) $status, $policy['blockStatuses'], true);
         return array(
             'status' => (int) $status,
             'url' => $url,
@@ -140,6 +139,7 @@ final class Notra_Crawl
             );
         }
 
+        $sitemap_ok = $sitemap['status'] === 200 && strpos($sitemap['body'], '<') !== false;
         $home = $pages['home'];
         $llms_ok = $pages['llms']['status'] === 200 && strpos(ltrim($pages['llms']['body']), '#') === 0;
         $home_noindex = Notra_Html::has_noindex($home['body'], $home['robots_header']);
@@ -149,7 +149,7 @@ final class Notra_Crawl
             array('id' => 'reachable', 'label' => 'Store is public', 'passed' => $home['status'] === 200, 'detail' => 'Homepage answered HTTP ' . ($home['status'] !== null ? $home['status'] : 'error') . '.', 'fix' => 'Make sure the homepage loads without a login or maintenance page.', 'weight' => 6),
             array('id' => 'search-visibility', 'label' => 'Search engine visibility is on', 'passed' => $public, 'detail' => $public ? 'Settings > Reading allows search engines.' : '"Discourage search engines" is checked in Settings > Reading.', 'fix' => 'Uncheck "Discourage search engines from indexing this site" in Settings > Reading.', 'weight' => 4),
             array('id' => 'robots', 'label' => 'robots.txt is reachable', 'passed' => $robots_ok, 'detail' => $robots_ok ? count($robots['groups']) . ' user-agent groups found.' : 'robots.txt answered HTTP ' . ($pages['robots']['status'] !== null ? $pages['robots']['status'] : 'error') . '.', 'fix' => 'Serve a robots.txt at the root of your domain.', 'weight' => 2),
-            array('id' => 'sitemap', 'label' => 'Sitemap is reachable', 'passed' => $sitemap['status'] === 200, 'detail' => $sitemap_url, 'fix' => 'Enable the WordPress sitemap or your SEO plugin\'s sitemap and list it in robots.txt.', 'weight' => 2),
+            array('id' => 'sitemap', 'label' => 'Sitemap is reachable', 'passed' => $sitemap_ok, 'detail' => $sitemap_ok ? $sitemap_url : $sitemap_url . ' answered HTTP ' . ($sitemap['status'] ?? 'error') . '.', 'fix' => 'Enable the WordPress sitemap or your SEO plugin\'s sitemap and list it in robots.txt.', 'weight' => 2),
             array('id' => 'llms-txt', 'label' => 'llms.txt is published', 'passed' => $llms_ok, 'detail' => $llms_ok ? 'Found a Markdown llms.txt.' : 'llms.txt answered HTTP ' . ($pages['llms']['status'] !== null ? $pages['llms']['status'] : 'error') . '.', 'fix' => 'Turn on llms.txt in Notra settings, then re-save Settings > Permalinks.', 'weight' => 2),
             array('id' => 'homepage-index', 'label' => 'Homepage is indexable', 'passed' => !$home_noindex, 'detail' => $home_noindex ? 'The homepage sends noindex.' : 'No noindex found.', 'fix' => 'Remove the noindex robots meta tag or X-Robots-Tag header.', 'weight' => 3),
         );

@@ -67,6 +67,16 @@ final class Notra_Agents
         return null;
     }
 
+    public static function is_known_ai_agent($user_agent)
+    {
+        foreach (self::agents() as $agent) {
+            if (preg_match('~(?:^|[\s(;])' . preg_quote($agent['token'], '~') . '(?=$|[/\s;)])~i', $user_agent)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static function looks_like_agent($user_agent)
     {
         $user_agent = strtolower((string) $user_agent);
