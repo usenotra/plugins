@@ -9,13 +9,20 @@ final class Notra_Tracker
     const INGEST_URL = 'https://ingest.usenotra.com/api/geo/ingest';
     const ASSET_PATTERN = '/\.(css|js|mjs|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|mp4|webm|mp3|pdf|zip|xml)$/i';
 
-    private static $status = 200;
-
     public static function register()
     {
         add_action('wp_head', array(__CLASS__, 'print_script'), 1);
-        add_action('template_redirect', array(__CLASS__, 'remember_status'), PHP_INT_MAX);
         add_action('shutdown', array(__CLASS__, 'capture'), PHP_INT_MAX);
+    }
+
+    private static function ingest_url()
+    {
+        return defined('NOTRA_INGEST_URL') ? NOTRA_INGEST_URL : self::INGEST_URL;
+    }
+
+    public static function collect_url()
+    {
+        return (string) preg_replace('#/api/geo/ingest$#', '/api/collect', self::ingest_url());
     }
 
     public static function print_script()
@@ -31,11 +38,6 @@ final class Notra_Tracker
             esc_attr($web_key),
             esc_url((string) Notra_Options::get('collect_url'))
         );
-    }
-
-    public static function remember_status()
-    {
-        self::$status = is_404() ? 404 : (int) http_response_code();
     }
 
     private static function should_capture()
@@ -93,7 +95,7 @@ final class Notra_Tracker
             'referer' => $referer,
             'accept' => self::server('HTTP_ACCEPT'),
             'acceptLanguage' => self::server('HTTP_ACCEPT_LANGUAGE'),
-            'status' => self::$status,
+            'status' => http_response_code() ?: 200,
         ), function ($value) {
             return $value !== '' && $value !== null;
         });
@@ -102,7 +104,7 @@ final class Notra_Tracker
             fastcgi_finish_request();
         }
 
-        wp_remote_post(defined('NOTRA_INGEST_URL') ? NOTRA_INGEST_URL : self::INGEST_URL, array(
+        wp_remote_post(self::ingest_url(), array(
             'headers' => array(
                 'Authorization' => 'Bearer ' . Notra_Options::secret('tracking_token'),
                 'Content-Type' => 'application/json',

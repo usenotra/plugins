@@ -50,7 +50,11 @@ final class Notra_Llms
 
     public static function serve()
     {
-        if (get_query_var('notra_llms') && Notra_Options::get('llms_enabled')) {
+        if (get_query_var('notra_llms')) {
+            if (!Notra_Options::get('llms_enabled')) {
+                status_header(404);
+                self::send("Not found\n", 'text/plain');
+            }
             $body = get_transient(self::CACHE_KEY);
             if (!is_string($body)) {
                 $body = self::render();
@@ -146,8 +150,10 @@ final class Notra_Llms
         if (!$product) {
             return null;
         }
+        $brands = taxonomy_exists('product_brand') ? wp_get_post_terms($product->get_id(), 'product_brand', array('fields' => 'names')) : array();
         $facts = array_filter(array(
             $product->get_price() !== '' ? '- Price: ' . $product->get_price() . ' ' . get_woocommerce_currency() : null,
+            is_array($brands) && count($brands) > 0 ? '- Brand: ' . implode(', ', $brands) : null,
             '- Availability: ' . ($product->is_in_stock() ? 'In stock' : 'Out of stock'),
             $product->get_sku() !== '' ? '- SKU: ' . $product->get_sku() : null,
             '- Categories: ' . wp_strip_all_tags(wc_get_product_category_list($product->get_id())),

@@ -8,7 +8,7 @@ final class Notra_Crawl
 {
     const BROWSER_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
     const BLOCK_STATUSES = array(401, 403, 406, 429, 451, 503);
-    const CHALLENGE_MARKERS = array('cf-chl-', 'challenge-platform', 'Just a moment...', 'Attention Required!', 'g-recaptcha', 'h-captcha');
+    const CHALLENGE_MARKERS = array('cf-chl-', 'Just a moment...', 'Attention Required!');
     const TIMEOUT = 10;
 
     private static function fetch_many(array $requests)

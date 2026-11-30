@@ -53,14 +53,14 @@ final class Notra_Admin
 
     private static function form($action, $label, $primary = true, array $fields = array())
     {
-        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline-block;margin-right:8px">';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline-block;margin-right:8px" onsubmit="this.querySelector(\'[type=submit]\').disabled=true;this.querySelector(\'.spinner\').classList.add(\'is-active\')">';
         echo '<input type="hidden" name="action" value="notra_' . esc_attr($action) . '">';
         wp_nonce_field('notra_' . $action);
         foreach ($fields as $name => $value) {
             echo '<input type="hidden" name="' . esc_attr($name) . '" value="' . esc_attr($value) . '">';
         }
         submit_button($label, $primary ? 'primary' : 'secondary', 'submit', false);
-        echo '</form>';
+        echo '<span class="spinner" style="float:none;margin-top:0"></span></form>';
     }
 
     public static function handle_run_crawl()
@@ -156,7 +156,7 @@ final class Notra_Admin
             'project_name' => $project['name'],
             'web_key' => isset($ingest['webKey']) ? (string) $ingest['webKey'] : '',
             'script_url' => isset($ingest['webScript']['url']) ? (string) $ingest['webScript']['url'] : '',
-            'collect_url' => isset($ingest['webScript']['collectUrl']) ? (string) $ingest['webScript']['collectUrl'] : 'https://ingest.usenotra.com/api/collect',
+            'collect_url' => isset($ingest['webScript']['collectUrl']) ? (string) $ingest['webScript']['collectUrl'] : Notra_Tracker::collect_url(),
         ));
 
         $note = $domains === 'missing-settings' ? ' ' . __('Finish the project setup in Notra so your domain can be added.', 'notra-for-woocommerce') : '';
@@ -309,7 +309,7 @@ final class Notra_Admin
         echo '<p class="description">' . esc_html__("Live requests come from your own server with each crawler's user agent. A firewall that verifies crawler IP ranges can treat them differently from the real crawler. Training crawlers are scored separately, because blocking them doesn't hide you from AI search.", 'notra-for-woocommerce') . '</p>';
     }
 
-    public static function render_readiness($kind, $action, $label, $intro)
+    public static function render_readiness($kind, $action, $label, $intro, $item_label)
     {
         $stored = Notra_Options::report($kind);
         echo '<p>' . esc_html($intro) . '</p>';
@@ -318,7 +318,7 @@ final class Notra_Admin
             return;
         }
         $report = $stored['report'];
-        echo '<p>' . self::badge((int) $report['score']) . ' ' . esc_html(sprintf(__('%d checked', 'notra-for-woocommerce'), $report['total'])) . '</p>';
+        echo '<p>' . self::badge((int) $report['score']) . ' ' . esc_html(sprintf(__('%1$d %2$s checked', 'notra-for-woocommerce'), $report['total'], $item_label)) . '</p>';
         if (count($report['issues']) > 0) {
             echo '<h2>' . esc_html__('Fix these first', 'notra-for-woocommerce') . '</h2><table class="widefat striped"><thead><tr><th>Check</th><th>Failing</th><th>How to fix it</th></tr></thead><tbody>';
             foreach ($report['issues'] as $issue) {
@@ -340,12 +340,12 @@ final class Notra_Admin
 
     public static function render_products()
     {
-        self::render_readiness('products', 'run_products', __('Scan products', 'notra-for-woocommerce'), __('Scores your published products on what AI shopping answers need: a specific description, specs, alt text, brand, category, price and GTIN. The scan changes nothing.', 'notra-for-woocommerce'));
+        self::render_readiness('products', 'run_products', __('Scan products', 'notra-for-woocommerce'), __('Scores your published products on what AI shopping answers need: a specific description, specs, alt text, brand, category, price and GTIN. The scan changes nothing.', 'notra-for-woocommerce'), __('products', 'notra-for-woocommerce'));
     }
 
     public static function render_blog()
     {
-        self::render_readiness('blog', 'run_blog', __('Scan blog', 'notra-for-woocommerce'), __('Checks your published posts for what gets cited in AI answers: a direct answer up top, question headings, lists, links to your products, outside sources and a named author.', 'notra-for-woocommerce'));
+        self::render_readiness('blog', 'run_blog', __('Scan blog', 'notra-for-woocommerce'), __('Checks your published posts for what gets cited in AI answers: a direct answer up top, question headings, lists, links to your products, outside sources and a named author.', 'notra-for-woocommerce'), __('posts', 'notra-for-woocommerce'));
     }
 
     public static function render_revenue()
@@ -385,20 +385,25 @@ final class Notra_Admin
             $list = $api ? $api->list_projects() : null;
             $projects = is_array($list) ? $list['projects'] : array();
             $current = (string) Notra_Options::get('project_id');
+            if (is_wp_error($list)) {
+                echo '<div class="notice notice-error inline"><p>' . esc_html(sprintf(__("Couldn't load your Notra projects: %s", 'notra-for-woocommerce'), $list->get_error_message())) . '</p></div>';
+            }
+            if ($current !== '' && !in_array($current, array_column($projects, 'id'), true)) {
+                array_unshift($projects, array('id' => $current, 'name' => (string) Notra_Options::get('project_name')));
+            }
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="notra_select_project">';
             wp_nonce_field('notra_select_project');
-            echo '<label for="notra-project">' . esc_html__('Project for this store', 'notra-for-woocommerce') . '</label> <select id="notra-project" name="project_id">';
+            echo '<table class="form-table"><tr><th><label for="notra-project">' . esc_html__('Project for this store', 'notra-for-woocommerce') . '</label></th><td><select id="notra-project" name="project_id">';
             foreach ($projects as $project) {
                 echo '<option value="' . esc_attr($project['id']) . '"' . selected($current, $project['id'], false) . '>' . esc_html($project['name']) . '</option>';
             }
             echo '<option value="new"' . selected($current, '', false) . '>' . esc_html__('Create a new project for this store', 'notra-for-woocommerce') . '</option></select> ';
             submit_button($current !== '' ? __('Switch project', 'notra-for-woocommerce') : __('Start tracking', 'notra-for-woocommerce'), 'primary', 'submit', false);
-            echo '</form><p>';
-            self::form('disconnect', __('Disconnect', 'notra-for-woocommerce'), false);
-            echo '</p>';
             if (Notra_Options::is_tracking()) {
                 echo '<p class="description">' . esc_html__('AI crawler requests are sent to Notra from your server, and notra.js counts visits from AI assistants. Human page views from the server are dropped by Notra.', 'notra-for-woocommerce') . '</p>';
             }
+            echo '</td></tr></table></form>';
+            self::form('disconnect', __('Disconnect', 'notra-for-woocommerce'), false);
         }
 
         echo '<h2>llms.txt</h2>';
