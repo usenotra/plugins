@@ -37,6 +37,9 @@ const scoreReport = (agents: ReadonlyArray<CrawlAgentResult>, site: ReadonlyArra
   return total === 0 ? 100 : Math.round(((agentPassed + sitePassed) / total) * 100);
 };
 
+const isPasswordPage = (page: FetchedPage, markers: ReadonlyArray<string>) =>
+  page.status === 401 || markers.some((marker) => page.body.includes(marker));
+
 const sampleChecks = (input: CrawlCheckInput, pages: ReadonlyArray<FetchedPage>) =>
   input.samplePages.flatMap((sample, index): Array<CrawlSiteCheck> => {
     const page = pages[index];
@@ -155,6 +158,8 @@ export class CrawlChecker extends Context.Service<
           { concurrency: "unbounded" },
         );
 
+        const passwordMarkers = input.passwordMarkers ?? [];
+        const passwordProtected = isPasswordPage(homepage, passwordMarkers);
         const robotsAvailable = robotsPage.status === 200;
         const robots = parseRobots(robotsAvailable ? robotsPage.body : "");
         const samplePaths = ["/", ...input.samplePages.map((page) => new URL(page.url).pathname)];
@@ -165,7 +170,12 @@ export class CrawlChecker extends Context.Service<
             const denied = samplePaths
               .map((path) => evaluateRobots(robots, agent.token, path))
               .find((verdict) => !verdict.allowed);
-            const live = agent.userAgent ? withoutBody(yield* fetchPage(`${base}/`, agent.userAgent)) : null;
+            const page = agent.userAgent ? yield* fetchPage(`${base}/`, agent.userAgent) : null;
+            const live = page
+              ? isPasswordPage(page, passwordMarkers)
+                ? { ...withoutBody(page), blocked: true, reason: "Password page" }
+                : withoutBody(page)
+              : null;
             const blocked = Boolean(denied) || Boolean(live?.blocked);
             return {
               token: agent.token,
@@ -186,8 +196,6 @@ export class CrawlChecker extends Context.Service<
         const sitemapPage = yield* fetchPage(sitemapUrl, BROWSER_USER_AGENT);
         const sitemapOk = sitemapPage.status === 200 && sitemapPage.body.includes("<");
         const llmsOk = llmsPage.status === 200 && llmsPage.body.trimStart().startsWith("#");
-        const passwordProtected =
-          homepage.status === 401 || (input.passwordMarkers ?? []).some((marker) => homepage.body.includes(marker));
         const homepageNoindex = hasNoindex(homepage.body, homepage.robotsHeader);
 
         const site: Array<CrawlSiteCheck> = [
@@ -223,7 +231,11 @@ export class CrawlChecker extends Context.Service<
             id: "llms-txt",
             label: "llms.txt is published",
             passed: llmsOk,
-            detail: llmsOk ? "Found a Markdown llms.txt." : `llms.txt answered HTTP ${llmsPage.status ?? "error"}.`,
+            detail: llmsOk
+              ? "Found a Markdown llms.txt."
+              : llmsPage.status === 200
+                ? "llms.txt doesn't return Markdown."
+                : `llms.txt answered HTTP ${llmsPage.status ?? "error"}.`,
             fix: "Publish an llms.txt that points agents to your best pages. Notra can generate it for you.",
             weight: 2,
           },
@@ -235,7 +247,7 @@ export class CrawlChecker extends Context.Service<
             fix: "Remove the noindex robots meta tag or X-Robots-Tag header.",
             weight: 3,
           },
-          ...sampleChecks(input, samplePages),
+          ...(passwordProtected ? [] : sampleChecks(input, samplePages)),
         ];
 
         const now = yield* DateTime.now;
