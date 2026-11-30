@@ -1,0 +1,157 @@
+{
+  "agents": [
+    {
+      "token": "GPTBot",
+      "operator": "OpenAI",
+      "purpose": "training",
+      "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot"
+    },
+    {
+      "token": "OAI-SearchBot",
+      "operator": "OpenAI",
+      "purpose": "search",
+      "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot"
+    },
+    {
+      "token": "ChatGPT-User",
+      "operator": "OpenAI",
+      "purpose": "user",
+      "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"
+    },
+    {
+      "token": "ClaudeBot",
+      "operator": "Anthropic",
+      "purpose": "training",
+      "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)"
+    },
+    {
+      "token": "Claude-SearchBot",
+      "operator": "Anthropic",
+      "purpose": "search",
+      "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-SearchBot/1.0; +https://www.anthropic.com)"
+    },
+    {
+      "token": "Claude-User",
+      "operator": "Anthropic",
+      "purpose": "user",
+      "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)"
+    },
+    {
+      "token": "PerplexityBot",
+      "operator": "Perplexity",
+      "purpose": "search",
+      "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)"
+    },
+    {
+      "token": "Perplexity-User",
+      "operator": "Perplexity",
+      "purpose": "user",
+      "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)"
+    },
+    {
+      "token": "Google-Extended",
+      "operator": "Google",
+      "purpose": "training",
+      "userAgent": null
+    },
+    {
+      "token": "Applebot-Extended",
+      "operator": "Apple",
+      "purpose": "training",
+      "userAgent": null
+    },
+    {
+      "token": "bingbot",
+      "operator": "Microsoft",
+      "purpose": "search",
+      "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/131.0.0.0 Safari/537.36"
+    },
+    {
+      "token": "meta-externalagent",
+      "operator": "Meta",
+      "purpose": "training",
+      "userAgent": "meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)"
+    },
+    {
+      "token": "Amazonbot",
+      "operator": "Amazon",
+      "purpose": "search",
+      "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amazonbot/0.1; +https://developer.amazon.com/support/amazonbot) Chrome/119.0.6045.214 Safari/537.36"
+    },
+    {
+      "token": "DuckAssistBot",
+      "operator": "DuckDuckGo",
+      "purpose": "user",
+      "userAgent": "DuckAssistBot/1.2; (+http://duckduckgo.com/duckassistbot.html)"
+    },
+    {
+      "token": "MistralAI-User",
+      "operator": "Mistral",
+      "purpose": "user",
+      "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; MistralAI-User/1.0; +https://docs.mistral.ai/robots)"
+    },
+    {
+      "token": "CCBot",
+      "operator": "Common Crawl",
+      "purpose": "training",
+      "userAgent": "CCBot/2.0 (https://commoncrawl.org/faq/)"
+    }
+  ],
+  "referrers": [
+    {
+      "source": "ChatGPT",
+      "hosts": ["chatgpt.com", "chat.openai.com"],
+      "utmSources": ["chatgpt.com", "chatgpt", "openai"]
+    },
+    {
+      "source": "Perplexity",
+      "hosts": ["perplexity.ai"],
+      "utmSources": ["perplexity", "perplexity.ai"]
+    },
+    {
+      "source": "Claude",
+      "hosts": ["claude.ai"],
+      "utmSources": ["claude", "claude.ai"]
+    },
+    {
+      "source": "Gemini",
+      "hosts": ["gemini.google.com", "bard.google.com"],
+      "utmSources": ["gemini", "bard"]
+    },
+    {
+      "source": "Copilot",
+      "hosts": ["copilot.microsoft.com", "copilot.cloud.microsoft"],
+      "utmSources": ["copilot"]
+    },
+    {
+      "source": "Grok",
+      "hosts": ["grok.com"],
+      "utmSources": ["grok"]
+    },
+    {
+      "source": "DeepSeek",
+      "hosts": ["chat.deepseek.com"],
+      "utmSources": ["deepseek"]
+    },
+    {
+      "source": "Meta AI",
+      "hosts": ["meta.ai"],
+      "utmSources": ["meta.ai"]
+    },
+    {
+      "source": "Mistral",
+      "hosts": ["chat.mistral.ai"],
+      "utmSources": ["mistral", "lechat"]
+    },
+    {
+      "source": "You.com",
+      "hosts": ["you.com"],
+      "utmSources": ["you.com"]
+    },
+    {
+      "source": "Phind",
+      "hosts": ["phind.com"],
+      "utmSources": ["phind"]
+    }
+  ]
+}

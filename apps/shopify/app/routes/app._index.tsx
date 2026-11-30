@@ -1,0 +1,219 @@
+import { boundary } from "@shopify/shopify-app-react-router/server";
+import { Effect } from "effect";
+import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
+import { ScoreBadge } from "../components/score-badge";
+import { NOTRA_APP_URL } from "../constants/notra";
+import { ATTRIBUTION_SUMMARY_DAYS } from "../constants/shopify";
+import { runApp } from "../runtime.server";
+import { attributionSummary } from "../services/attribution.server";
+import { latestReport } from "../services/scans.server";
+import { getShop, workspaceForShop } from "../services/shop.server";
+import { authenticate } from "../shopify.server";
+import { errorMessage } from "../utils/error-message";
+import { formatMoney, formatNumber, formatPercent } from "../utils/format";
+
+const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string) {
+  const { record, workspace } = yield* workspaceForShop(shop);
+  const projectId = record.projectId;
+  if (!projectId) {
+    return null;
+  }
+  return yield* Effect.all(
+    {
+      traffic: workspace.getTrafficOverview(projectId, record.primaryHost),
+      visibility: workspace.getVisibilityOverview(projectId),
+      error: Effect.succeed(null),
+    },
+    { concurrency: 2 },
+  );
+});
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const shop = session.shop;
+  const data = await runApp(
+    Effect.all(
+      {
+        record: getShop(shop),
+        crawl: latestReport(shop, "crawl"),
+        products: latestReport(shop, "products"),
+        blog: latestReport(shop, "blog"),
+        revenue: attributionSummary(shop, ATTRIBUTION_SUMMARY_DAYS),
+        notra: loadNotra(shop).pipe(
+          Effect.catchTag("ShopNotConnected", () => Effect.succeed(null)),
+          Effect.catch((error) => Effect.succeed({ traffic: null, visibility: null, error: errorMessage(error) })),
+        ),
+      },
+      { concurrency: "unbounded" },
+    ),
+  );
+
+  return {
+    connected: Boolean(data.record?.projectId),
+    projectName: data.record?.projectName ?? null,
+    llmsPublished: Boolean(data.record?.llmsRedirectId),
+    scores: {
+      crawl: data.crawl?.score ?? null,
+      products: data.products?.score ?? null,
+      blog: data.blog?.score ?? null,
+    },
+    revenue: data.revenue,
+    notra: data.notra,
+  };
+};
+
+export default function Overview() {
+  const data = useLoaderData<typeof loader>();
+  const traffic = data.notra?.traffic;
+  const visibility = data.notra?.visibility;
+
+  return (
+    <s-page heading="Notra">
+      {!data.connected ? (
+        <s-banner tone="info" heading="Connect Notra to see AI traffic and visibility">
+          The checks on this page work without an account. Connect Notra to track AI crawlers, visits from assistants,
+          and how often ChatGPT, Claude, Gemini and Perplexity recommend your store.
+          <s-button slot="secondary-actions" href="/app/settings">
+            Connect Notra
+          </s-button>
+        </s-banner>
+      ) : null}
+      {data.notra?.error ? <s-banner tone="warning">{data.notra.error}</s-banner> : null}
+
+      <s-section heading="Readiness">
+        <s-table>
+          <s-table-header-row>
+            <s-table-header listSlot="primary">Check</s-table-header>
+            <s-table-header>Score</s-table-header>
+          </s-table-header-row>
+          <s-table-body>
+            <s-table-row>
+              <s-table-cell>
+                <s-link href="/app/crawlability">Can AI crawl your store?</s-link>
+              </s-table-cell>
+              <s-table-cell>
+                <ScoreBadge score={data.scores.crawl} />
+              </s-table-cell>
+            </s-table-row>
+            <s-table-row>
+              <s-table-cell>
+                <s-link href="/app/products">Product readiness</s-link>
+              </s-table-cell>
+              <s-table-cell>
+                <ScoreBadge score={data.scores.products} />
+              </s-table-cell>
+            </s-table-row>
+            <s-table-row>
+              <s-table-cell>
+                <s-link href="/app/blog">Blog readiness</s-link>
+              </s-table-cell>
+              <s-table-cell>
+                <ScoreBadge score={data.scores.blog} />
+              </s-table-cell>
+            </s-table-row>
+          </s-table-body>
+        </s-table>
+      </s-section>
+
+      {traffic ? (
+        <s-section heading={`AI traffic, last 30 days`}>
+          <s-grid gridTemplateColumns="1fr 1fr 1fr" gap="base">
+            <s-box padding="base" border="base" borderRadius="base">
+              <s-text color="subdued">AI crawler requests</s-text>
+              <s-heading>{formatNumber(traffic.totals.crawler)}</s-heading>
+            </s-box>
+            <s-box padding="base" border="base" borderRadius="base">
+              <s-text color="subdued">Read live for answers</s-text>
+              <s-heading>{formatNumber(traffic.totals.cited)}</s-heading>
+            </s-box>
+            <s-box padding="base" border="base" borderRadius="base">
+              <s-text color="subdued">Visits from assistants</s-text>
+              <s-heading>{formatNumber(traffic.totals.aiReferral)}</s-heading>
+            </s-box>
+          </s-grid>
+          {traffic.sources.length > 0 ? (
+            <s-table>
+              <s-table-header-row>
+                <s-table-header listSlot="primary">Source</s-table-header>
+                <s-table-header>Type</s-table-header>
+                <s-table-header format="numeric">Requests</s-table-header>
+                <s-table-header format="numeric">Pages</s-table-header>
+              </s-table-header-row>
+              <s-table-body>
+                {traffic.sources.slice(0, 10).map((source) => (
+                  <s-table-row key={`${source.source}-${source.agent}-${source.visitorType}`}>
+                    <s-table-cell>{source.agent || source.source}</s-table-cell>
+                    <s-table-cell>{source.visitorType === "crawler" ? "Crawler" : "Referral"}</s-table-cell>
+                    <s-table-cell>{formatNumber(source.visits)}</s-table-cell>
+                    <s-table-cell>{formatNumber(source.paths)}</s-table-cell>
+                  </s-table-row>
+                ))}
+              </s-table-body>
+            </s-table>
+          ) : null}
+        </s-section>
+      ) : null}
+
+      {visibility && visibility.engines.length > 0 ? (
+        <s-section heading="AI visibility, last 30 days">
+          <s-table>
+            <s-table-header-row>
+              <s-table-header listSlot="primary">Engine</s-table-header>
+              <s-table-header format="numeric">Mentioned</s-table-header>
+              <s-table-header format="numeric">Cited your site</s-table-header>
+              <s-table-header format="numeric">Avg. position</s-table-header>
+            </s-table-header-row>
+            <s-table-body>
+              {visibility.engines.map((engine) => (
+                <s-table-row key={engine.engine}>
+                  <s-table-cell>{engine.engine}</s-table-cell>
+                  <s-table-cell>{formatPercent(engine.mentionRate)}</s-table-cell>
+                  <s-table-cell>{formatNumber(engine.citations)}</s-table-cell>
+                  <s-table-cell>{engine.avgPosition === null ? "-" : engine.avgPosition.toFixed(1)}</s-table-cell>
+                </s-table-row>
+              ))}
+            </s-table-body>
+          </s-table>
+        </s-section>
+      ) : null}
+
+      <s-section heading={`Orders from AI assistants, last ${ATTRIBUTION_SUMMARY_DAYS} days`}>
+        {data.revenue.sources.length === 0 ? (
+          <s-paragraph>
+            None matched yet. <s-link href="/app/revenue">Import past orders</s-link>
+          </s-paragraph>
+        ) : (
+          <s-stack direction="inline" gap="large">
+            {data.revenue.sources.slice(0, 4).map((row) => (
+              <s-box key={`${row.source}-${row.currency}`} padding="base" border="base" borderRadius="base">
+                <s-text color="subdued">{`${row.source}, ${row.orders} orders`}</s-text>
+                <s-heading>{formatMoney(row.revenue, row.currency)}</s-heading>
+              </s-box>
+            ))}
+          </s-stack>
+        )}
+      </s-section>
+
+      <s-section slot="aside" heading="Setup">
+        <s-unordered-list>
+          <s-list-item>{data.connected ? `Tracking ${data.projectName}` : "Connect a Notra project"}</s-list-item>
+          <s-list-item>{data.llmsPublished ? "llms.txt is live" : "Publish llms.txt"}</s-list-item>
+          <s-list-item>Turn on the Notra app embed</s-list-item>
+        </s-unordered-list>
+        <s-button href="/app/settings">Settings</s-button>
+      </s-section>
+
+      {data.connected ? (
+        <s-section slot="aside" heading="Go deeper">
+          <s-paragraph>Prompts, competitors, citations and content briefs live in the Notra dashboard.</s-paragraph>
+          <s-button href={NOTRA_APP_URL} target="_blank">
+            Open Notra
+          </s-button>
+        </s-section>
+      ) : null}
+    </s-page>
+  );
+}
+
+export const headers: HeadersFunction = (headersArgs) => boundary.headers(headersArgs);

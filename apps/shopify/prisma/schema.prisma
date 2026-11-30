@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+model Shop {
+  shop             String   @id
+  notraApiKey      String?
+  organizationId   String?
+  organizationName String?
+  projectId        String?
+  projectName      String?
+  trackingToken    String?
+  webKey           String?
+  primaryHost      String?
+  llmsRedirectId   String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model AiOrderAttribution {
+  id          String   @id @default(cuid())
+  shop        String
+  orderId     String
+  orderName   String
+  source      String
+  matchedBy   String
+  referrer    String?
+  landingPage String?
+  totalPrice  Decimal  @db.Decimal(14, 2)
+  currency    String
+  orderedAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@unique([shop, orderId])
+  @@index([shop, orderedAt])
+}
+
+model ScanReport {
+  id        String   @id @default(cuid())
+  shop      String
+  kind      String
+  score     Int
+  report    Json
+  createdAt DateTime @default(now())
+
+  @@index([shop, kind, createdAt])
+}
