@@ -233,7 +233,27 @@ shopify app webhook trigger --topic customers/redact --address http://localhost:
 - `customers/redact` and `customers/data_request` return 200 and change nothing, because the app stores no customer data.
 - Uninstalling the app from the store deletes the sessions and the stored Notra key and token.
 
-## 4. Before calling it done
+## 4. Webflow and Wix
+
+Set up the apps as in [apps/site-builders/README.md](apps/site-builders/README.md), with `APP_URL` on a tunnel. Use a test site on each platform. Wix embedded scripts also run on free `wixsite.com` sites.
+
+### Webflow
+
+1. Open `${APP_URL}/webflow/install`, pick one or more sites. You land on the overview of the first; the site menu switches between them.
+2. **AI crawlability**, **Blog readiness**, **Product readiness**: run each. A site without Ecommerce says so on the product page. With more than one CMS collection that has a rich text field, the blog page lets you pick the collection and remembers it.
+3. **Settings**: connect a key and **Start tracking**. In Webflow, Site settings > Custom code lists Notra as an app script. **Publish site**, then view the published page source: the `static.usenotra.com/notra.<hash>.js` tag with `integrity`, `data-key` and `data-api`.
+4. Open the published site with `?utm_source=chatgpt.com`. The visit shows up under Visitors from assistants after Notra's next flush.
+5. **Download llms.txt**: pages, posts and products of the site, no 404 or template pages. Upload it in Site settings > SEO > llms.txt and publish, then run the crawl check again.
+6. **Remove** and **Disconnect** clear the app's custom code; publish to take it off the live site.
+
+### Wix
+
+1. Install the app on a test site from the app dashboard (**Test app**). Wix opens the dashboard page; every tab link keeps the `instance` parameter.
+2. Run the three checks. A site without Wix Stores or Wix Blog says so. A free site lives under a path (`user.wixsite.com/site`): the crawl check reads robots.txt from the host root and the rest from the site path.
+3. **Settings**: connect a key and **Start tracking**, publish the site, and view the source of the published page: the embedded script with your web key.
+4. Remove the app from the site. The `AppRemoved` webhook deletes the site and its reports.
+
+## 5. Before calling it done
 
 - [ ] Core smoke test against a blocking and a non-blocking site
 - [ ] WooCommerce: llms.txt, product Markdown, all scans, AI revenue with a UTM order
@@ -244,3 +264,6 @@ shopify app webhook trigger --topic customers/redact --address http://localhost:
 - [ ] Shopify: a request to the app proxy shows up in Notra with the visitor's user agent
 - [ ] Shopify: compliance webhooks and uninstall clean up the database
 - [ ] DPA check run for wherever the Shopify app is hosted and for Shopify as an integration
+- [ ] Webflow: OAuth install, all checks, notra.js in the published head after **Publish site**, llms.txt download
+- [ ] Wix: dashboard page, all checks, embedded script on the published site, `AppRemoved` cleans up
+- [ ] DPA check run for wherever the Webflow and Wix app is hosted

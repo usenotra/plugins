@@ -1,5 +1,5 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 120,
-  "ignorePatterns": ["**/build/**", "**/dist/**", "**/.react-router/**", "apps/woocommerce/**/*.php"]
+  "ignorePatterns": ["**/build/**", "**/dist/**", "**/.react-router/**", "**/generated/**", "apps/woocommerce/**/*.php"]
 }

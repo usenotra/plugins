@@ -68,6 +68,32 @@
         "vite": "^7.3.1",
       },
     },
+    "apps/site-builders": {
+      "name": "@notra-plugins/site-builders",
+      "dependencies": {
+        "@notra-plugins/core": "workspace:*",
+        "@prisma/client": "^6.19.0",
+        "@react-router/dev": "7.18.2",
+        "@react-router/fs-routes": "7.18.2",
+        "@react-router/node": "7.18.2",
+        "@react-router/serve": "7.18.2",
+        "@usenotra/sdk": "2.0.1",
+        "effect": "4.1.7",
+        "isbot": "^5.1.31",
+        "prisma": "^6.19.0",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1",
+        "react-router": "7.18.2",
+        "vite-tsconfig-paths": "^6.0.4",
+      },
+      "devDependencies": {
+        "@types/node": "^25.5.2",
+        "@types/react": "^18.3.25",
+        "@types/react-dom": "^18.3.7",
+        "typescript": "^5.9.3",
+        "vite": "^7.3.1",
+      },
+    },
     "apps/woocommerce": {
       "name": "@notra-plugins/woocommerce",
       "version": "0.1.0",
@@ -365,6 +391,8 @@
     "@notra-plugins/framer": ["@notra-plugins/framer@workspace:apps/framer"],
 
     "@notra-plugins/shopify": ["@notra-plugins/shopify@workspace:apps/shopify"],
+
+    "@notra-plugins/site-builders": ["@notra-plugins/site-builders@workspace:apps/site-builders"],
 
     "@notra-plugins/woocommerce": ["@notra-plugins/woocommerce@workspace:apps/woocommerce"],
 

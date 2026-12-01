@@ -146,9 +146,10 @@ export class CrawlChecker extends Context.Service<
 
       const run = Effect.fn("CrawlChecker.run")(function* (input: CrawlCheckInput) {
         const base = input.baseUrl.replace(/\/$/, "");
+        const homePath = new URL(`${base}/`).pathname;
         const [robotsPage, homepage, llmsPage, samplePages] = yield* Effect.all(
           [
-            fetchPage(`${base}/robots.txt`, BROWSER_USER_AGENT),
+            fetchPage(new URL("/robots.txt", base).href, BROWSER_USER_AGENT),
             fetchPage(`${base}/`, BROWSER_USER_AGENT),
             fetchPage(input.llmsTxtUrl ?? `${base}/llms.txt`, BROWSER_USER_AGENT),
             Effect.forEach(input.samplePages, (page) => fetchPage(page.url, BROWSER_USER_AGENT), {
@@ -162,7 +163,7 @@ export class CrawlChecker extends Context.Service<
         const passwordProtected = isPasswordPage(homepage, passwordMarkers);
         const robotsAvailable = robotsPage.status === 200;
         const robots = parseRobots(robotsAvailable ? robotsPage.body : "");
-        const samplePaths = ["/", ...input.samplePages.map((page) => new URL(page.url).pathname)];
+        const samplePaths = [homePath, ...input.samplePages.map((page) => new URL(page.url).pathname)];
 
         const agents = yield* Effect.forEach(
           AI_AGENTS,
