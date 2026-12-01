@@ -4,6 +4,7 @@ import { WIX_APP_REMOVED_EVENT } from "../constants/wix";
 import { runApp } from "../runtime.server";
 import { deleteSite, findSite } from "../services/sites.server";
 import { WixApi } from "../services/wix.server";
+import { isStaleRemoval } from "../utils/wix-removal";
 
 const handleWebhook = Effect.fn("Wix.handleWebhook")(function* (body: string) {
   const wix = yield* WixApi;
@@ -11,9 +12,8 @@ const handleWebhook = Effect.fn("Wix.handleWebhook")(function* (body: string) {
   if (event.eventType !== WIX_APP_REMOVED_EVENT) {
     return;
   }
-  // Wix can deliver a removal late. If the dashboard opened after Wix sent it, the app was installed again: keep the site.
   const site = yield* findSite("wix", event.instanceId);
-  if (site && event.issuedAt !== null && site.updatedAt.getTime() > event.issuedAt) {
+  if (isStaleRemoval(site?.wixOpenedAt ?? null, event.issuedAt)) {
     return;
   }
   yield* deleteSite("wix", event.instanceId);

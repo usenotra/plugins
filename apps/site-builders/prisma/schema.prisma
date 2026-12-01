@@ -26,6 +26,8 @@ model Site {
   webKey           String?
   trackerVersion   String?
   blogCollectionId String?
+  /// When the Wix dashboard last opened with a verified instance, to tell a reinstall from a late AppRemoved webhook.
+  wixOpenedAt      DateTime?
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
   reports          ScanReport[]

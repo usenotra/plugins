@@ -18,6 +18,7 @@ export interface RicosNode {
 
 export interface WixInstance {
   readonly instanceId: string;
+  readonly signedAt: Date;
 }
 
 export interface WixSiteInfo {

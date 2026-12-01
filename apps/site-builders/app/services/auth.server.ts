@@ -5,7 +5,7 @@ import { SessionSiteIds } from "../schemas/session";
 import { runApp } from "../runtime.server";
 import type { Platform, SiteContext } from "../types/site";
 import { refreshWixSite } from "./wix-content.server";
-import { findSite, getSite, upsertSite } from "./sites.server";
+import { findSite, getSite, markWixOpened, upsertSite } from "./sites.server";
 import { WixApi } from "./wix.server";
 
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
@@ -68,13 +68,14 @@ export const clearOAuthState = async (request: Request) => {
 export const siteForWixInstance = (instance: string, refresh: boolean) =>
   Effect.gen(function* () {
     const wix = yield* WixApi;
-    const { instanceId } = yield* wix.verifyInstance(instance);
+    const { instanceId, signedAt } = yield* wix.verifyInstance(instance);
     const existing = yield* findSite("wix", instanceId);
     if (existing && !refresh) {
       return existing;
     }
     const info = yield* refreshWixSite(instanceId);
-    return yield* upsertSite("wix", instanceId, info, null);
+    const site = yield* upsertSite("wix", instanceId, info, null);
+    return yield* markWixOpened(site.id, signedAt);
   });
 
 /** Resolves the site a request is for: a signed Wix instance in the URL, or the Webflow site in the session cookie. */

@@ -120,7 +120,7 @@ export class WixApi extends Context.Service<
         if (Number.isNaN(signedAt) || now - signedAt > WIX_INSTANCE_MAX_AGE_MS) {
           return yield* new InvalidWixInstance({ reason: "expired" });
         }
-        return { instanceId: data.instanceId };
+        return { instanceId: data.instanceId, signedAt: new Date(signedAt) };
       });
 
       const verifyWebhook = Effect.fn("Wix.verifyWebhook")(function* (body: string) {

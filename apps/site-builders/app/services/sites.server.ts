@@ -64,6 +64,13 @@ export const upsertSite = Effect.fn("Sites.upsert")(function* (
   );
 });
 
+export const markWixOpened = Effect.fn("Sites.markWixOpened")(function* (siteId: string, openedAt: Date) {
+  const db = yield* Database;
+  return yield* db.use("site.update", (client) =>
+    client.site.update({ where: { id: siteId }, data: { wixOpenedAt: openedAt } }),
+  );
+});
+
 export const deleteSite = Effect.fn("Sites.delete")(function* (platform: Platform, externalId: string) {
   const db = yield* Database;
   yield* db.use("site.deleteMany", (client) => client.site.deleteMany({ where: { platform, externalId } }));
