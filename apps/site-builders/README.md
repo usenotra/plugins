@@ -46,4 +46,4 @@ bun run setup
 bun run dev
 ```
 
-`DATABASE_URL` is a Postgres database, `ENCRYPTION_KEY` 32 random bytes in base64 (`openssl rand -base64 32`) and `SESSION_SECRET` any long random string. `APP_URL` is the public HTTPS origin, for example a `cloudflared tunnel --url http://localhost:3000` URL, because both platforms call back to it. `NOTRA_API_URL`, `NOTRA_INGEST_URL` and `NOTRA_DASHBOARD_URL` are optional origins for a local Notra; leave them empty for production.
+`DATABASE_URL` is a Postgres database, `ENCRYPTION_KEY` 32 random bytes in base64 (`openssl rand -base64 32`) and `SESSION_SECRET` a random string of at least 32 characters (the app refuses to start otherwise). `APP_URL` is the public HTTPS origin, for example a `cloudflared tunnel --url http://localhost:3000` URL, because both platforms call back to it. `NOTRA_API_URL`, `NOTRA_INGEST_URL` and `NOTRA_DASHBOARD_URL` are optional origins for a local Notra; leave them empty for production.
