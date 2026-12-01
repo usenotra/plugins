@@ -58,12 +58,21 @@ final class Notra_Api
     }
 
     /**
+     * Parallel requests go through Requests directly, which skips the WordPress HTTP settings. Stores that send
+     * outgoing requests through a proxy (WP_PROXY_HOST) use the WordPress path one request at a time instead.
+     */
+    public static function can_send_in_parallel()
+    {
+        return class_exists('\WpOrg\Requests\Requests') && !(new WP_HTTP_Proxy())->is_enabled();
+    }
+
+    /**
      * Sends independent GET requests at the same time, like the crawl check does, so a screen that needs several
      * reports waits for the slowest one instead of all of them in a row. Results keep the keys of $paths.
      */
     public function get_many(array $paths)
     {
-        if (!class_exists('\WpOrg\Requests\Requests')) {
+        if (!self::can_send_in_parallel()) {
             $results = array();
             foreach ($paths as $key => $path) {
                 $results[$key] = $this->request('GET', $path);

@@ -11,7 +11,7 @@ final class Notra_Crawl
 
     private static function fetch_many(array $requests)
     {
-        if (class_exists('\WpOrg\Requests\Requests')) {
+        if (Notra_Api::can_send_in_parallel()) {
             $prepared = array();
             foreach ($requests as $key => $request) {
                 $prepared[$key] = array(
