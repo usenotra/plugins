@@ -10,7 +10,7 @@ import { type FramerError, type NotConnected, ProjectNotFound, TrackingUnavailab
 import type { ConnectProjectResult, GeoReport, WebAnalyticsReport } from "../types/geo";
 import type { ReadinessArticle, ReadinessCollectionOption, ReadinessReport } from "../types/readiness";
 import type { GeoConfig } from "../types/storage";
-import { buildReadinessReport } from "../utils/readiness";
+import { bodyImagesHaveAlt, buildReadinessReport } from "../utils/readiness";
 import { Account } from "./account";
 import { FramerApi, framerCall } from "./framer-api";
 import { PluginStorage } from "./plugin-storage";
@@ -188,14 +188,20 @@ export class Geo extends Context.Service<
             const imageEntries = images
               .map((field) => item.fieldData[field.id])
               .filter((entry) => entry?.type === "image" && entry.value !== undefined);
+            const html = bodyEntry?.type === "formattedText" ? bodyEntry.value : "";
+            const fieldImagesHaveAlt =
+              imageEntries.length === 0
+                ? null
+                : imageEntries.every((entry) => entry?.type === "image" && Boolean(entry.value?.altText?.trim()));
+            const bodyAlt = bodyImagesHaveAlt(html);
             return {
               id: item.id,
               title: titleEntry?.type === "string" && titleEntry.value ? titleEntry.value : item.slug,
-              html: bodyEntry?.type === "formattedText" ? bodyEntry.value : "",
+              html,
               hasImageAlt:
-                imageEntries.length === 0
+                fieldImagesHaveAlt === null && bodyAlt === null
                   ? null
-                  : imageEntries.every((entry) => entry?.type === "image" && Boolean(entry.value?.altText?.trim())),
+                  : fieldImagesHaveAlt !== false && bodyAlt !== false,
             };
           });
       });

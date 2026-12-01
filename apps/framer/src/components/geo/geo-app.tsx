@@ -51,7 +51,8 @@ export function GeoApp() {
     );
   }
 
-  const activeTab = state.data.config ? tab : "setup";
+  const needsTracking = tab === "analytics" || tab === "overview";
+  const activeTab = needsTracking && !state.data.config ? "setup" : tab;
 
   return (
     <main className="framer-hide-scrollbar geo">

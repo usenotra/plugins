@@ -5,7 +5,47 @@ import { countTags, stripHtml, wordCount } from "@notra-plugins/core/html-text";
 const QUESTION_HEADING_PATTERN = /<h[23][^>]*>[^<]*\?\s*<\/h[23]>/gi;
 const HREF_PATTERN = /href="([^"]+)"/gi;
 const PARAGRAPH_END_PATTERN = /<\/p>/i;
-const ABSOLUTE_URL_PATTERN = /^https?:\/\//;
+const IMG_TAG_PATTERN = /<img\b[^>]*>/gi;
+const ALT_ATTRIBUTE_PATTERN = /\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+const LINK_BASE_HOST = "site.invalid";
+const WWW_PREFIX = "www.";
+
+const normalizeHost = (host: string) => {
+  const lower = host.toLowerCase();
+  return lower.startsWith(WWW_PREFIX) ? lower.slice(WWW_PREFIX.length) : lower;
+};
+
+type LinkKind = "internal" | "external" | "other";
+
+/** Classifies a link as one of the site's own pages, an outside page, or neither (mailto:, tel:, same-page anchors). */
+function linkKind(href: string, siteHosts: ReadonlySet<string>): LinkKind {
+  if (href.startsWith("#")) {
+    return "other";
+  }
+  let url: URL;
+  try {
+    url = new URL(href, `https://${LINK_BASE_HOST}/`);
+  } catch {
+    return "other";
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return "other";
+  }
+  const host = normalizeHost(url.hostname);
+  return host === LINK_BASE_HOST || siteHosts.has(host) ? "internal" : "external";
+}
+
+/** Whether every image in the article body has alt text; `null` when the body has no images. */
+export function bodyImagesHaveAlt(html: string): boolean | null {
+  const images = html.match(IMG_TAG_PATTERN) ?? [];
+  if (images.length === 0) {
+    return null;
+  }
+  return images.every((tag) => {
+    const match = tag.match(ALT_ATTRIBUTE_PATTERN);
+    return Boolean((match?.[1] ?? match?.[2] ?? "").trim());
+  });
+}
 
 function scoreChecks(checks: readonly ReadinessCheck[]) {
   let total = 0;
@@ -24,10 +64,10 @@ export function articleChecks(article: ReadinessArticle, siteHosts: readonly str
   const questionHeadings = (html.match(QUESTION_HEADING_PATTERN) ?? []).length;
   const lists = countTags(html, "ul") + countTags(html, "ol") + countTags(html, "table");
   const links = [...html.matchAll(HREF_PATTERN)].map((match) => match[1] ?? "");
-  const isExternal = (href: string) =>
-    ABSOLUTE_URL_PATTERN.test(href) && !siteHosts.some((host) => href.includes(host));
-  const internalLinks = links.filter((href) => !isExternal(href));
-  const externalLinks = links.filter(isExternal);
+  const ownHosts = new Set(siteHosts.map(normalizeHost));
+  const kinds = links.map((href) => linkKind(href, ownHosts));
+  const internalLinks = kinds.filter((kind) => kind === "internal");
+  const externalLinks = kinds.filter((kind) => kind === "external");
   const answerWords = wordCount(stripHtml(html.split(PARAGRAPH_END_PATTERN)[0] ?? ""));
 
   const checks: ReadinessCheck[] = [
