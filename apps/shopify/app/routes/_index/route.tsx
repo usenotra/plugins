@@ -39,16 +39,20 @@ export default function App() {
         )}
         <ul className={styles.list}>
           <li>
+            <strong>Web and AI traffic analytics</strong>See every visit to your store, the ones that come from ChatGPT,
+            Perplexity and other AI assistants and the orders they bring in.
+          </li>
+          <li>
+            <strong>AI visibility</strong>Track how often AI answers mention and recommend your store next to your
+            competitors.
+          </li>
+          <li>
             <strong>AI crawlability</strong>Check whether GPTBot, ClaudeBot, PerplexityBot and other AI agents can read
             your store.
           </li>
           <li>
             <strong>Product and blog readiness</strong>Find the products and articles that AI answers can&apos;t quote
             yet.
-          </li>
-          <li>
-            <strong>AI traffic and revenue</strong>Track AI crawlers, visits from AI assistants and the orders they
-            bring in.
           </li>
         </ul>
       </div>

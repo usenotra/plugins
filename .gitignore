@@ -12,3 +12,4 @@ build
 apps/woocommerce/vendor
 apps/woocommerce/notra-for-woocommerce/data
 *.zip
+.vercel
