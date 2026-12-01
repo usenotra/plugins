@@ -1,4 +1,4 @@
-import { describeNotraError, NotraApiError } from "@notra-ecommerce/core/errors";
+import { describeNotraError, NotraApiError, NotraOAuthError } from "@notra-ecommerce/core/errors";
 import {
   CryptoError,
   DatabaseError,
@@ -12,8 +12,11 @@ export function errorMessage(error: unknown) {
   if (error instanceof NotraApiError) {
     return describeNotraError(error);
   }
+  if (error instanceof NotraOAuthError) {
+    return error.rejected ? "Your Notra sign-in expired. Connect again in Settings." : error.message;
+  }
   if (error instanceof ShopNotConnected) {
-    return "Connect a Notra API key first.";
+    return "Connect your Notra workspace in Settings first.";
   }
   if (error instanceof ProjectNotFound) {
     return "That project no longer exists in Notra.";
