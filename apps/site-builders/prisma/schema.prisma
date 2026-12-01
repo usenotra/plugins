@@ -1,0 +1,46 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../app/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Site {
+  id               String       @id @default(cuid())
+  platform         String
+  externalId       String
+  name             String
+  baseUrl          String?
+  hosts            String[]
+  adminHandle      String?
+  accessToken      String?
+  notraApiKey      String?
+  organizationId   String?
+  organizationName String?
+  projectId        String?
+  projectName      String?
+  webKey           String?
+  trackerVersion   String?
+  blogCollectionId String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  reports          ScanReport[]
+
+  @@unique([platform, externalId])
+}
+
+model ScanReport {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  kind      String
+  score     Int
+  report    Json
+  createdAt DateTime @default(now())
+
+  @@index([siteId, kind, createdAt])
+}

@@ -1,0 +1,12 @@
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.defer = true;
+    script.src = "https://static.usenotra.com/" + "{{scriptFile}}";
+    script.integrity = "sha384-" + "{{digest}}".replace(/-/g, "+").replace(/_/g, "/");
+    script.crossOrigin = "anonymous";
+    script.setAttribute("data-key", "{{webKey}}");
+    script.setAttribute("data-api", "https://" + "{{ingestHost}}" + "/api/collect");
+    document.head.appendChild(script);
+  })();
+</script>

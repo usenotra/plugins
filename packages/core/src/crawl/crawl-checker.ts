@@ -1,5 +1,5 @@
-import { Clock, Context, DateTime, Effect, Layer, Option } from "effect";
-import { FetchHttpClient, Headers, HttpClient, HttpClientRequest } from "effect/http";
+import { Clock, Context, DateTime, Effect, Layer, Option, Stream } from "effect";
+import { FetchHttpClient, Headers, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http";
 import {
   AI_AGENTS,
   BROWSER_USER_AGENT,
@@ -7,6 +7,7 @@ import {
   CRAWL_CHALLENGE_MARKERS,
   CRAWL_CONCURRENCY,
   CRAWL_FETCH_TIMEOUT,
+  CRAWL_MAX_BODY_BYTES,
 } from "../constants/ai-agents";
 import type {
   CrawlAgentResult,
@@ -17,7 +18,40 @@ import type {
   FetchedPage,
 } from "../types/crawl";
 import { hasNoindex, jsonLdTypes } from "../utils/html-signals";
+import { publicOnly } from "./public-client";
 import { evaluateRobots, parseRobots } from "../utils/robots";
+
+/** The body as text, reading at most CRAWL_MAX_BODY_BYTES however the server sends it. */
+const readCapped = (response: HttpClientResponse.HttpClientResponse) => {
+  let received = 0;
+  return response.stream.pipe(
+    Stream.takeUntil((chunk) => {
+      received += chunk.byteLength;
+      return received >= CRAWL_MAX_BODY_BYTES;
+    }),
+    Stream.runFold(
+      (): Array<Uint8Array> => [],
+      (chunks, chunk) => {
+        chunks.push(chunk);
+        return chunks;
+      },
+    ),
+    Effect.map((chunks) => new TextDecoder().decode(Buffer.concat(chunks).subarray(0, CRAWL_MAX_BODY_BYTES))),
+  );
+};
+
+const sameHost = (url: string, base: string) => {
+  try {
+    return new URL(url).host === new URL(base).host;
+  } catch {
+    return false;
+  }
+};
+
+const schemaFix = (type: string) =>
+  type === "Product"
+    ? "Add Product JSON-LD so assistants read price, availability and reviews reliably."
+    : `Add ${type} JSON-LD so assistants read the headline, author and dates reliably.`;
 
 const withoutBody = (page: FetchedPage): CrawlFetchResult => ({
   status: page.status,
@@ -80,7 +114,7 @@ const sampleChecks = (input: CrawlCheckInput, pages: ReadonlyArray<FetchedPage>)
           : types.length > 0
             ? `Only found: ${types.join(", ")}`
             : "No JSON-LD found.",
-        fix: `Add ${sample.expectSchemaType} JSON-LD so assistants read price, availability and reviews reliably.`,
+        fix: schemaFix(sample.expectSchemaType),
         weight: 2,
       });
     }
@@ -96,7 +130,7 @@ export class CrawlChecker extends Context.Service<
   static readonly layer = Layer.effect(
     CrawlChecker,
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const client = publicOnly(yield* HttpClient.HttpClient);
 
       const fetchPage = Effect.fn("CrawlChecker.fetchPage")(function* (url: string, userAgent: string) {
         const started = yield* Clock.currentTimeMillis;
@@ -104,7 +138,7 @@ export class CrawlChecker extends Context.Service<
           HttpClientRequest.setHeaders({ "user-agent": userAgent, accept: "text/html,text/plain;q=0.9,*/*;q=0.8" }),
           client.execute,
           Effect.flatMap((response) =>
-            Effect.map(response.text, (body) => ({
+            Effect.map(readCapped(response), (body) => ({
               status: response.status,
               url: response.url,
               body,
@@ -146,9 +180,10 @@ export class CrawlChecker extends Context.Service<
 
       const run = Effect.fn("CrawlChecker.run")(function* (input: CrawlCheckInput) {
         const base = input.baseUrl.replace(/\/$/, "");
+        const homePath = new URL(`${base}/`).pathname;
         const [robotsPage, homepage, llmsPage, samplePages] = yield* Effect.all(
           [
-            fetchPage(`${base}/robots.txt`, BROWSER_USER_AGENT),
+            fetchPage(new URL("/robots.txt", base).href, BROWSER_USER_AGENT),
             fetchPage(`${base}/`, BROWSER_USER_AGENT),
             fetchPage(input.llmsTxtUrl ?? `${base}/llms.txt`, BROWSER_USER_AGENT),
             Effect.forEach(input.samplePages, (page) => fetchPage(page.url, BROWSER_USER_AGENT), {
@@ -162,7 +197,7 @@ export class CrawlChecker extends Context.Service<
         const passwordProtected = isPasswordPage(homepage, passwordMarkers);
         const robotsAvailable = robotsPage.status === 200;
         const robots = parseRobots(robotsAvailable ? robotsPage.body : "");
-        const samplePaths = ["/", ...input.samplePages.map((page) => new URL(page.url).pathname)];
+        const samplePaths = [homePath, ...input.samplePages.map((page) => new URL(page.url).pathname)];
 
         const agents = yield* Effect.forEach(
           AI_AGENTS,
@@ -192,7 +227,7 @@ export class CrawlChecker extends Context.Service<
           { concurrency: CRAWL_CONCURRENCY },
         );
 
-        const sitemapUrl = robots.sitemaps[0] ?? `${base}/sitemap.xml`;
+        const sitemapUrl = robots.sitemaps.find((url) => sameHost(url, base)) ?? `${base}/sitemap.xml`;
         const sitemapPage = yield* fetchPage(sitemapUrl, BROWSER_USER_AGENT);
         const sitemapOk = sitemapPage.status === 200 && sitemapPage.body.includes("<");
         const llmsOk = llmsPage.status === 200 && llmsPage.body.trimStart().startsWith("#");
@@ -201,12 +236,12 @@ export class CrawlChecker extends Context.Service<
         const site: Array<CrawlSiteCheck> = [
           {
             id: "reachable",
-            label: "Store is public",
+            label: "Homepage is public",
             passed: !passwordProtected && homepage.status === 200,
             detail: passwordProtected
-              ? "The store is behind a password page, so no AI agent can read it."
+              ? "The site is behind a password page, so no AI agent can read it."
               : `Homepage answered HTTP ${homepage.status ?? "error"}.`,
-            fix: "Remove the storefront password before you expect AI traffic.",
+            fix: "Remove the password page before you expect AI traffic.",
             weight: 6,
           },
           {
@@ -224,7 +259,7 @@ export class CrawlChecker extends Context.Service<
             label: "Sitemap is reachable",
             passed: sitemapOk,
             detail: sitemapOk ? sitemapUrl : `${sitemapUrl} answered HTTP ${sitemapPage.status ?? "error"}.`,
-            fix: "List your sitemap in robots.txt so crawlers find every product.",
+            fix: "List your sitemap in robots.txt so crawlers find every page.",
             weight: 2,
           },
           {
@@ -262,5 +297,8 @@ export class CrawlChecker extends Context.Service<
 
       return CrawlChecker.of({ run });
     }),
-  ).pipe(Layer.provide(FetchHttpClient.layer));
+  ).pipe(
+    Layer.provide(FetchHttpClient.layer),
+    Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { redirect: "manual" })),
+  );
 }

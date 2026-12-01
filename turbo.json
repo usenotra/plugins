@@ -2,16 +2,23 @@
   "$schema": "https://turborepo.dev/schema.json",
   "ui": "tui",
   "globalEnv": [
+    "APP_URL",
     "DATABASE_URL",
     "ENCRYPTION_KEY",
     "NOTRA_API_URL",
-    "NOTRA_INGEST_URL",
     "NOTRA_DASHBOARD_URL",
+    "NOTRA_INGEST_URL",
     "SCOPES",
+    "SESSION_SECRET",
     "SHOPIFY_API_KEY",
     "SHOPIFY_API_SECRET",
     "SHOPIFY_APP_URL",
-    "SHOP_CUSTOM_DOMAIN"
+    "SHOP_CUSTOM_DOMAIN",
+    "WEBFLOW_CLIENT_ID",
+    "WEBFLOW_CLIENT_SECRET",
+    "WIX_APP_ID",
+    "WIX_APP_SECRET",
+    "WIX_PUBLIC_KEY"
   ],
   "tasks": {
     "build": {
@@ -24,6 +31,9 @@
     "dev": {
       "cache": false,
       "persistent": true
+    },
+    "test": {
+      "dependsOn": ["^build"]
     }
   }
 }

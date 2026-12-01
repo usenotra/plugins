@@ -1,0 +1,14 @@
+export const WIX_API_URL = "https://www.wixapis.com";
+export const WIX_DASHBOARD_URL = "https://manage.wix.com/dashboard";
+export const WIX_TOKEN_MARGIN_MS = 60_000;
+export const WIX_INSTANCE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+export const WIX_PAGE_SIZE = 100;
+export const WIX_APP_REMOVED_EVENT = "AppRemoved";
+export const WIX_PRODUCT_PATH = "/product-page/";
+export const WIX_CATALOG_V3 = "V3_CATALOG";
+export const WIX_CATALOG_V1 = "V1_CATALOG";
+export const WIX_V3_PRODUCT_FIELDS = ["URL", "DESCRIPTION", "MEDIA_ITEMS_INFO", "PLAIN_DESCRIPTION"];
+export const WIX_BLOG_FIELDSETS = ["URL", "RICH_CONTENT", "SEO"];
+export const SRI_PREFIX = "sha384-";
+export const UNAUTHORIZED_STATUS = 401;
+export const WEB_KEY_PATTERN = /^nwk\.[\w.-]+$/;

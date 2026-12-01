@@ -5,6 +5,7 @@ Notra's plugins: a Bun + Turborepo monorepo.
 - `apps/shopify`: embedded Shopify app (React Router, Polaris web components, Prisma on Postgres).
 - `apps/woocommerce`: WordPress plugin in PHP (`notra-for-woocommerce/`).
 - `apps/framer`: Framer plugin (React, Vite, Effect services run through `src/runtime.ts`).
+- `apps/site-builders`: one server app for Webflow (Data Client, OAuth) and Wix (self-hosted dashboard iframe), React Router and Prisma on Postgres. Platform code lives in `services/webflow*.server.ts` and `services/wix*.server.ts`; everything else is shared.
 - `packages/core`: shared TypeScript in Effect v4: AI agent list, robots.txt parser, AI referral detection, crawl checker, llms.txt builder, and the Notra client built on `@usenotra/sdk`.
 
 `packages/core/data/ai-agents.json` is the single source for AI crawler tokens, user agents and AI referrer hosts. The Shopify app imports it through core; the WooCommerce build copies it into the plugin (`bun run sync-data`). Edit only that file.
