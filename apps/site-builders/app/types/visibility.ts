@@ -43,13 +43,9 @@ export type VisibilityPage = { report: VisibilityReport; error: null } | { repor
 
 export type ScanSectionProps = Pick<VisibilityReport, "scan" | "engines">;
 
-export type PromptsSectionProps = Pick<VisibilityReport, "prompts" | "answersComplete" | "suggestions"> & {
-  fetcher: VisibilityFetcher;
-};
+export type PromptsSectionProps = Pick<VisibilityReport, "prompts" | "answersComplete" | "suggestions">;
 
-export type CompetitorsSectionProps = Pick<VisibilityReport, "competitors" | "ownMentions" | "storeHost"> & {
-  fetcher: VisibilityFetcher;
-};
+export type CompetitorsSectionProps = Pick<VisibilityReport, "competitors" | "ownMentions" | "storeHost">;
 
 export interface PromptActionsProps {
   prompt: VisibilityReport["prompts"][number];

@@ -1,21 +1,15 @@
 import { NOTRA_REPORT_DAYS } from "@notra-plugins/core/policy";
-import { useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
+import { useResetOnDone } from "../../hooks/use-reset-on-done";
 import type { CompetitorsSectionProps, VisibilityActionResult } from "../../types/visibility";
 import { formatNumber } from "../../utils/format";
 import { Banner, Button, Field, Section } from "../ui";
 import { VisibilityActionButton } from "./VisibilityActionButton";
 
-export function CompetitorsSection({ competitors, ownMentions, storeHost, fetcher }: CompetitorsSectionProps) {
-  const addCompetitor = useFetcher<VisibilityActionResult>();
+export function CompetitorsSection({ competitors, ownMentions, storeHost }: CompetitorsSectionProps) {
+  const fetcher = useFetcher<VisibilityActionResult>();
   const finder = useFetcher<VisibilityActionResult>();
-  const form = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    if (addCompetitor.data?.kind === "done") {
-      form.current?.reset();
-    }
-  }, [addCompetitor.data]);
+  const form = useResetOnDone(fetcher, "add-competitor");
 
   const found = finder.data?.kind === "competitors" ? finder.data : null;
   const tracked = new Set(competitors.map((competitor) => competitor.name.toLowerCase()));
@@ -65,18 +59,18 @@ export function CompetitorsSection({ competitors, ownMentions, storeHost, fetche
           </tbody>
         </table>
       ) : null}
-      {addCompetitor.data?.kind === "error" ? <Banner tone="critical">{addCompetitor.data.error}</Banner> : null}
-      {addCompetitor.data?.kind === "done" ? <Banner tone="success">{addCompetitor.data.notice}</Banner> : null}
-      <addCompetitor.Form method="post" ref={form}>
+      {fetcher.data?.kind === "error" ? <Banner tone="critical">{fetcher.data.error}</Banner> : null}
+      {fetcher.data?.kind === "done" ? <Banner tone="success">{fetcher.data.notice}</Banner> : null}
+      <fetcher.Form method="post" ref={form}>
         <input type="hidden" name="intent" value="add-competitor" />
         <div className="grid-form">
           <Field label="Brand name" name="name" required />
           <Field label="Website (optional)" name="domain" placeholder="example.com" />
-          <Button type="submit" loading={addCompetitor.state !== "idle"}>
+          <Button type="submit" loading={fetcher.state !== "idle"}>
             Add competitor
           </Button>
         </div>
-      </addCompetitor.Form>
+      </fetcher.Form>
       <div className="row">
         <VisibilityActionButton command={{ intent: "suggest-competitors" }} fetcher={finder}>
           Find competitors for me

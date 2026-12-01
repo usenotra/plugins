@@ -58,9 +58,16 @@ export function ReadinessView({ report, createdAt, itemLabel, emptyMessage }: Re
             {report.items.slice(0, 50).map((item) => (
               <tr key={item.id}>
                 <td>
-                  <a href={item.url ?? item.adminUrl} target="_blank" rel="noreferrer">
+                  <a href={item.adminUrl} target="_blank" rel="noreferrer">
                     {item.title}
                   </a>
+                  {item.url ? (
+                    <div>
+                      <a className="muted" href={item.url} target="_blank" rel="noreferrer">
+                        View live
+                      </a>
+                    </div>
+                  ) : null}
                 </td>
                 <td>
                   <ScoreBadge score={item.score} />

@@ -1,20 +1,14 @@
-import { useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
+import { useResetOnDone } from "../../hooks/use-reset-on-done";
 import type { PromptsSectionProps, VisibilityActionResult } from "../../types/visibility";
 import { formatNumber } from "../../utils/format";
 import { Badge, Banner, Button, Section, TextArea } from "../ui";
 import { PromptActions } from "./PromptActions";
 import { VisibilityActionButton } from "./VisibilityActionButton";
 
-export function PromptsSection({ prompts, answersComplete, suggestions, fetcher }: PromptsSectionProps) {
-  const addPrompts = useFetcher<VisibilityActionResult>();
-  const form = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    if (addPrompts.data?.kind === "done") {
-      form.current?.reset();
-    }
-  }, [addPrompts.data]);
+export function PromptsSection({ prompts, answersComplete, suggestions }: PromptsSectionProps) {
+  const fetcher = useFetcher<VisibilityActionResult>();
+  const form = useResetOnDone(fetcher, "add-prompts");
 
   return (
     <>
@@ -63,9 +57,9 @@ export function PromptsSection({ prompts, answersComplete, suggestions, fetcher 
             </tbody>
           </table>
         ) : null}
-        {addPrompts.data?.kind === "error" ? <Banner tone="critical">{addPrompts.data.error}</Banner> : null}
-        {addPrompts.data?.kind === "done" ? <Banner tone="success">{addPrompts.data.notice}</Banner> : null}
-        <addPrompts.Form method="post" ref={form} className="stack">
+        {fetcher.data?.kind === "error" ? <Banner tone="critical">{fetcher.data.error}</Banner> : null}
+        {fetcher.data?.kind === "done" ? <Banner tone="success">{fetcher.data.notice}</Banner> : null}
+        <fetcher.Form method="post" ref={form} className="stack">
           <input type="hidden" name="intent" value="add-prompts" />
           <TextArea
             label="Add prompts"
@@ -75,11 +69,11 @@ export function PromptsSection({ prompts, answersComplete, suggestions, fetcher 
             placeholder="Which agencies build Webflow sites for SaaS companies?"
           />
           <div className="row">
-            <Button type="submit" loading={addPrompts.state !== "idle"}>
+            <Button type="submit" loading={fetcher.state !== "idle"}>
               Add prompts
             </Button>
           </div>
-        </addPrompts.Form>
+        </fetcher.Form>
       </Section>
 
       {suggestions.length > 0 ? (

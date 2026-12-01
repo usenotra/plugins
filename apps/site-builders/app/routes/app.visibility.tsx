@@ -94,13 +94,11 @@ export default function Visibility() {
             prompts={report.prompts}
             answersComplete={report.answersComplete}
             suggestions={report.suggestions}
-            fetcher={fetcher}
           />
           <CompetitorsSection
             competitors={report.competitors}
             ownMentions={report.ownMentions}
             storeHost={report.storeHost}
-            fetcher={fetcher}
           />
         </div>
         <Section title="In Notra">
