@@ -1,6 +1,6 @@
 import { Effect, Option, Schema } from "effect";
 import { createCookieSessionStorage, redirect } from "react-router";
-import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from "../constants/app";
+import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS, SESSION_SECRET_MIN_LENGTH } from "../constants/app";
 import { SessionSiteIds } from "../schemas/session";
 import { runApp } from "../runtime.server";
 import type { Platform, SiteContext } from "../types/site";
@@ -9,6 +9,11 @@ import { findSite, getSite, upsertSite } from "./sites.server";
 import { WixApi } from "./wix.server";
 
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+const sessionSecret = process.env.SESSION_SECRET ?? "";
+
+if (sessionSecret.length < SESSION_SECRET_MIN_LENGTH) {
+  throw new Error(`SESSION_SECRET must be at least ${SESSION_SECRET_MIN_LENGTH} characters.`);
+}
 
 const sessionStorage = createCookieSessionStorage({
   cookie: {
@@ -17,7 +22,7 @@ const sessionStorage = createCookieSessionStorage({
     path: "/",
     sameSite: "lax",
     secure: appUrl.startsWith("https://"),
-    secrets: [process.env.SESSION_SECRET ?? ""],
+    secrets: [sessionSecret],
     maxAge: SESSION_MAX_AGE_SECONDS,
   },
 });
@@ -38,6 +43,7 @@ export const rememberSites = async (request: Request, siteIds: ReadonlyArray<str
   const known = await sessionSiteIds(request);
   session.set("siteIds", [...new Set([...known, ...siteIds])]);
   session.set("siteId", current);
+  session.unset("oauthState");
   return sessionStorage.commitSession(session);
 };
 
@@ -50,6 +56,12 @@ export const setOAuthState = async (request: Request, state: string) => {
 export const readOAuthState = async (request: Request) => {
   const session = await getSession(request);
   return Option.getOrNull(Schema.decodeUnknownOption(Schema.String)(session.get("oauthState")));
+};
+
+export const clearOAuthState = async (request: Request) => {
+  const session = await getSession(request);
+  session.unset("oauthState");
+  return sessionStorage.commitSession(session);
 };
 
 /** Verifies a Wix instance and returns its site, creating the site the first time the dashboard opens. */
@@ -70,7 +82,9 @@ export async function requireSite(request: Request): Promise<SiteContext> {
   const url = new URL(request.url);
   const instance = url.searchParams.get("instance");
   if (instance) {
-    const site = await runApp(siteForWixInstance(instance, false)).catch(() => null);
+    const site = await runApp(
+      siteForWixInstance(instance, false).pipe(Effect.catchTag("InvalidWixInstance", () => Effect.succeed(null))),
+    );
     if (!site) {
       throw redirect("/?expired=1");
     }
@@ -80,11 +94,11 @@ export async function requireSite(request: Request): Promise<SiteContext> {
   const siteId = Option.getOrNull(Schema.decodeUnknownOption(Schema.String)(session.get("siteId")));
   const allowed = await sessionSiteIds(request);
   if (!siteId || !allowed.includes(siteId)) {
-    throw redirect("/");
+    throw redirect(allowed.length > 0 ? "/?error=session" : "/");
   }
-  const site = await runApp(getSite(siteId)).catch(() => null);
+  const site = await runApp(getSite(siteId).pipe(Effect.catchTag("SiteNotFound", () => Effect.succeed(null))));
   if (!site) {
-    throw redirect("/");
+    throw redirect("/?error=session");
   }
   const platform: Platform = site.platform === "wix" ? "wix" : "webflow";
   return { site, platform, linkQuery: "" };

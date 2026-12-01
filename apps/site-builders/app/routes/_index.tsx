@@ -14,6 +14,7 @@ const ERRORS: Record<string, string> = {
   state: "The Webflow sign-in expired. Start again.",
   webflow: "Webflow didn't finish the sign-in. Start again.",
   "no-sites": "You didn't give Notra access to any site. Start again and pick at least one site.",
+  session: "This browser lost access to the site. Connect it again.",
 };
 
 export default function Landing() {

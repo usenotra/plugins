@@ -7,7 +7,11 @@ export function formatPercent(value: number) {
 }
 
 export function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  return (
+    new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(
+      new Date(value),
+    ) + " UTC"
+  );
 }
 
 export function scoreTone(score: number): "success" | "warning" | "critical" {

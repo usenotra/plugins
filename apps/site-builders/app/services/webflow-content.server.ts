@@ -7,33 +7,21 @@ import {
   WEBFLOW_ECOMMERCE_COLLECTIONS,
   WEBFLOW_EXCERPT_FIELD_HINTS,
   WEBFLOW_PRODUCT_PATH,
-  WEBFLOW_SUBDOMAIN_SUFFIX,
 } from "../constants/webflow";
 import type { PlatformApiError } from "../errors";
-import type { WebflowCollection, WebflowSite } from "../schemas/webflow";
+import type { WebflowCollection } from "../schemas/webflow";
 import type { ArticleInput, BlogSource, ProductInput } from "../types/readiness";
-import type { PlatformSiteInfo, SiteRecord } from "../types/site";
+import type { SiteRecord } from "../types/site";
 import { fieldImage, fieldImages, fieldReferences, fieldText, matchesHint } from "../utils/fields";
 import { asHtml, looksLikeHtml } from "../utils/html";
 import { joinUrl } from "../utils/urls";
+import { webflowSiteInfo } from "../utils/webflow-site";
 import { webflowToken } from "./tracker.server";
 import { WebflowApi } from "./webflow.server";
 
 type CollectionData = typeof WebflowCollection.Type;
 
-const NO_STORE_STATUSES = [400, 404, 409];
-
-export function webflowSiteInfo(site: typeof WebflowSite.Type): PlatformSiteInfo {
-  const domains = (site.customDomains ?? []).map((domain) => domain.url.toLowerCase());
-  const subdomain = `${site.shortName}${WEBFLOW_SUBDOMAIN_SUFFIX}`;
-  const primary = domains.find((domain) => domain.startsWith("www.")) ?? domains[0] ?? subdomain;
-  return {
-    name: site.displayName,
-    baseUrl: `https://${primary}`,
-    hosts: [...new Set([...domains, subdomain])],
-    adminHandle: site.shortName,
-  };
-}
+const NO_STORE_STATUSES = [404, 409];
 
 const designerUrl = (site: SiteRecord) => `${WEBFLOW_DESIGNER_URL}/${site.adminHandle ?? ""}`;
 
@@ -163,4 +151,10 @@ export const webflowPages = Effect.fn("WebflowContent.pages")(function* (site: S
   const token = yield* webflowToken(site);
   const pages = yield* webflow.listPages(token, site.externalId, LLMS_PAGE_LIMIT);
   return pages.filter((page) => !page.draft && !page.archived && !page.collectionId);
+});
+
+export const refreshWebflowSite = Effect.fn("WebflowContent.refreshSite")(function* (site: SiteRecord) {
+  const webflow = yield* WebflowApi;
+  const token = yield* webflowToken(site);
+  return webflowSiteInfo(yield* webflow.getSite(token, site.externalId));
 });

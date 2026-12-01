@@ -31,7 +31,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 export default function ProductReadiness() {
   const loaderData = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
-  const latest = fetcher.data?.latest ?? loaderData.latest;
+  const latest = fetcher.data?.available === false ? null : (fetcher.data?.latest ?? loaderData.latest);
   const store = loaderData.platform === "webflow" ? "Webflow Ecommerce" : "Wix Stores";
 
   return (

@@ -2,9 +2,9 @@ import { Effect } from "effect";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import { runApp } from "../runtime.server";
-import { readOAuthState, rememberSites } from "../services/auth.server";
+import { clearOAuthState, readOAuthState, rememberSites } from "../services/auth.server";
 import { upsertSite } from "../services/sites.server";
-import { webflowSiteInfo } from "../services/webflow-content.server";
+import { webflowSiteInfo } from "../utils/webflow-site";
 import { WebflowApi } from "../services/webflow.server";
 
 const connectSites = Effect.fn("Webflow.connectSites")(function* (code: string) {
@@ -23,8 +23,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   if (!code) {
     throw redirect("/?error=webflow");
   }
-  if (state && state !== (await readOAuthState(request))) {
-    throw redirect("/?error=state");
+  const expected = await readOAuthState(request);
+  if (!state || state !== expected) {
+    throw redirect("/?error=state", { headers: { "Set-Cookie": await clearOAuthState(request) } });
   }
   const sites = await runApp(connectSites(code)).catch((error: unknown) => {
     console.error(error);

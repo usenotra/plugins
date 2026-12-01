@@ -6,6 +6,10 @@ export class NotraApiError extends Schema.TaggedError<NotraApiError>()("NotraApi
   recovery: Schema.NullOr(Schema.String),
 }) {}
 
+export class BlockedAddress extends Schema.TaggedError<BlockedAddress>()("BlockedAddress", {
+  url: Schema.String,
+}) {}
+
 export class GeoIngestError extends Schema.TaggedError<GeoIngestError>()("GeoIngestError", {
   cause: Schema.Defect(),
 }) {}

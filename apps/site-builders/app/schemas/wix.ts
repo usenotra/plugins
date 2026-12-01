@@ -78,7 +78,6 @@ export const WixProductsV3 = Schema.Struct({
       plainDescription: Schema.optional(Schema.String),
       description: Schema.optional(RicosDocument),
       brand: Schema.optional(Schema.NullOr(Schema.Struct({ name: Schema.optional(Schema.String) }))),
-      mainCategoryId: Schema.optional(Schema.NullOr(Schema.String)),
       url: Schema.optional(Schema.Struct({ url: Schema.optional(Schema.String) })),
       media: Schema.optional(
         Schema.Struct({
@@ -134,6 +133,6 @@ export const WixPosts = Schema.Struct({
   pagingMetadata: Schema.optional(CursorPaging),
 });
 
-export const WixWebhookEnvelope = Schema.Struct({ data: Schema.String });
+export const WixWebhookEnvelope = Schema.Struct({ data: Schema.String, exp: Schema.optional(Schema.Number) });
 
 export const WixWebhookEvent = Schema.Struct({ eventType: Schema.String, instanceId: Schema.String });

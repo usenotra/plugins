@@ -12,9 +12,9 @@ import { hostOf, joinUrl } from "../utils/urls";
 import { WixApi } from "./wix.server";
 
 const ALL_PRODUCTS_COLLECTION = "00000000-000000-000000-000000000001";
+const MISSING_APP_STATUSES = [400, 404];
 
-const isMissingApp = (error: PlatformApiError) =>
-  error.status !== null && error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 429;
+const isMissingApp = (error: PlatformApiError) => error.status !== null && MISSING_APP_STATUSES.includes(error.status);
 
 export function wixSiteInfo(info: WixSiteInfo): PlatformSiteInfo {
   const host = info.url ? hostOf(info.url) : null;

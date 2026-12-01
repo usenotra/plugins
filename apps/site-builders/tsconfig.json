@@ -13,7 +13,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "target": "ES2022",
-    "types": ["@react-router/node", "vite/client"],
+    "types": ["@react-router/node", "vite/client", "bun"],
     "rootDirs": [".", "./.react-router/types"]
   }
 }

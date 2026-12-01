@@ -91,6 +91,12 @@ export const saveApiKey = Effect.fn("Sites.saveApiKey")(function* (
     .forCredentials({ apiKey, organizationId: organizationId ?? undefined })
     .geo("listProjects");
   const notraApiKey = yield* crypto.encrypt(apiKey);
+  const trackerRemoved = site.trackerVersion
+    ? yield* removeTracker(site).pipe(
+        Effect.as(true),
+        Effect.orElseSucceed(() => false),
+      )
+    : true;
   yield* db.use("site.update", (client) =>
     client.site.update({
       where: { id: site.id },
@@ -102,7 +108,7 @@ export const saveApiKey = Effect.fn("Sites.saveApiKey")(function* (
       },
     }),
   );
-  return organization;
+  return { organization, trackerRemoved };
 });
 
 export const selectProject = Effect.fn("Sites.selectProject")(function* (site: SiteRecord, projectId: string | null) {
@@ -125,7 +131,7 @@ export const selectProject = Effect.fn("Sites.selectProject")(function* (site: S
   const updated = yield* db.use("site.update", (client) =>
     client.site.update({
       where: { id: site.id },
-      data: { projectId: project.id, projectName: project.name, webKey: setup.webKey },
+      data: { projectId: project.id, projectName: project.name, webKey: setup.webKey, trackerVersion: null },
     }),
   );
   const tracker = yield* installTracker(updated, setup.webScript?.collectUrl ?? NOTRA_INGEST_COLLECT_URL);
@@ -154,8 +160,14 @@ export const uninstallTracker = Effect.fn("Sites.uninstallTracker")(function* (s
 
 export const disconnectNotra = Effect.fn("Sites.disconnect")(function* (site: SiteRecord) {
   const db = yield* Database;
-  yield* removeTracker(site).pipe(Effect.ignore);
+  const trackerRemoved = site.trackerVersion
+    ? yield* removeTracker(site).pipe(
+        Effect.as(true),
+        Effect.orElseSucceed(() => false),
+      )
+    : true;
   yield* db.use("site.update", (client) => client.site.update({ where: { id: site.id }, data: CLEARED_CONNECTION }));
+  return { trackerRemoved };
 });
 
 export const setBlogCollection = Effect.fn("Sites.setBlogCollection")(function* (siteId: string, collectionId: string) {

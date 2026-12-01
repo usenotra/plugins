@@ -7,9 +7,9 @@
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
     "setup": "prisma generate && prisma migrate deploy",
-    "docker-start": "bun run setup && bun run start",
     "prisma": "prisma",
-    "check-types": "prisma generate && react-router typegen && tsc --noEmit"
+    "check-types": "prisma generate && react-router typegen && tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@notra-plugins/core": "workspace:*",
@@ -28,6 +28,7 @@
     "vite-tsconfig-paths": "^6.0.4"
   },
   "devDependencies": {
+    "@types/bun": "^1.4.5",
     "@types/node": "^25.5.2",
     "@types/react": "^18.3.25",
     "@types/react-dom": "^18.3.7",

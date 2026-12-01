@@ -38,25 +38,32 @@ export default function AppLayout() {
           <span>Notra</span>
           <span className="site-label">{`${site.name} on ${PLATFORM_LABELS[platform]}`}</span>
         </div>
-        {sites.length > 1 ? (
-          <Form method="post" action="/app/switch" className="field">
-            <label className="sr-only" htmlFor="siteId">
-              Site
-            </label>
-            <select
-              id="siteId"
-              name="siteId"
-              defaultValue={site.id}
-              onChange={(event) => submit(event.currentTarget.form)}
-            >
-              {sites.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
-          </Form>
-        ) : null}
+        <div className="row">
+          {platform === "webflow" ? (
+            <a className="button tertiary" href="/webflow/install">
+              Connect another site
+            </a>
+          ) : null}
+          {sites.length > 1 ? (
+            <Form method="post" action="/app/switch" className="field">
+              <label className="sr-only" htmlFor="siteId">
+                Site
+              </label>
+              <select
+                id="siteId"
+                name="siteId"
+                defaultValue={site.id}
+                onChange={(event) => submit(event.currentTarget.form)}
+              >
+                {sites.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </Form>
+          ) : null}
+        </div>
       </header>
       <nav className="tabs" aria-label="Notra">
         {TABS.map((tab) => (

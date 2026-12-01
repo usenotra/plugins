@@ -23,11 +23,15 @@ import { errorMessage } from "../utils/error-message";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { site, platform } = await requireSite(request);
-  const projects = await runApp(
+  const { projects, projectsError } = await runApp(
     workspaceForSite(site).pipe(
       Effect.flatMap((workspace) => workspace.geo("listProjects")),
-      Effect.map((result) => result.projects.map(({ id, name }) => ({ id, name }))),
-      Effect.orElseSucceed(() => []),
+      Effect.map((result) => ({
+        projects: result.projects.map(({ id, name }) => ({ id, name })),
+        projectsError: null,
+      })),
+      Effect.catchTag("NotConnected", () => Effect.succeed({ projects: [], projectsError: null })),
+      Effect.catch((error) => Effect.succeed({ projects: [], projectsError: errorMessage(error) })),
     ),
   );
   return {
@@ -40,6 +44,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     trackerVersion: site.trackerVersion,
     baseUrl: site.baseUrl,
     projects,
+    projectsError,
   };
 };
 
@@ -50,8 +55,10 @@ const handleIntent = Effect.fn("Settings.handleIntent")(function* (site: SiteRec
   const publishNote = site.platform === "webflow" ? " Publish your site so the change goes live." : "";
   switch (intent.intent) {
     case "save-key": {
-      yield* saveApiKey(site, intent.apiKey.trim(), intent.organizationId?.trim() || null);
-      return "Connected. Now pick the project for this site.";
+      const { trackerRemoved } = yield* saveApiKey(site, intent.apiKey.trim(), intent.organizationId?.trim() || null);
+      return trackerRemoved
+        ? "Connected. Now pick the project for this site."
+        : "Connected, but the old notra.js couldn't be removed. Pick a project to replace it.";
     }
     case "select-project": {
       const result = yield* selectProject(site, intent.projectId === "new" ? null : intent.projectId);
@@ -74,8 +81,10 @@ const handleIntent = Effect.fn("Settings.handleIntent")(function* (site: SiteRec
       return "Webflow is publishing your site. It's live in a minute.";
     }
     case "disconnect": {
-      yield* disconnectNotra(site);
-      return `Disconnected from Notra and removed notra.js.${publishNote}`;
+      const { trackerRemoved } = yield* disconnectNotra(site);
+      return trackerRemoved
+        ? `Disconnected from Notra and removed notra.js.${publishNote}`
+        : `Disconnected from Notra, but notra.js couldn't be removed from the site.`;
     }
   }
 });
@@ -105,6 +114,7 @@ export default function Settings() {
       {result?.notice ? <Banner tone="success">{result.notice}</Banner> : null}
 
       <Section title="Notra account">
+        {data.projectsError ? <Banner tone="critical">{data.projectsError}</Banner> : null}
         {data.connected ? (
           <>
             <p>{`Connected to the ${data.organizationName ?? "Notra"} workspace.`}</p>

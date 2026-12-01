@@ -10,7 +10,8 @@ import type { SiteRecord } from "../types/site";
 import { articleReport, productReport } from "../utils/readiness";
 import { siteArticles, siteProducts } from "./content.server";
 import { Database } from "./database.server";
-import { setBlogCollection } from "./sites.server";
+import { setBlogCollection, upsertSite } from "./sites.server";
+import { refreshWebflowSite } from "./webflow-content.server";
 
 const saveReport = Effect.fn("Scans.save")(function* (
   siteId: string,
@@ -46,7 +47,11 @@ export const latestReadinessReport = Effect.fn("Scans.latestReadiness")(function
   return report && row ? { report, createdAt: row.createdAt.toISOString() } : null;
 });
 
-export const runCrawlCheck = Effect.fn("Scans.crawl")(function* (site: SiteRecord) {
+export const runCrawlCheck = Effect.fn("Scans.crawl")(function* (stored: SiteRecord) {
+  const site =
+    stored.platform === "webflow" && !stored.baseUrl
+      ? yield* upsertSite("webflow", stored.externalId, yield* refreshWebflowSite(stored), null)
+      : stored;
   if (!site.baseUrl) {
     return yield* new InvalidForm({ message: "Publish your site first, then run the check." });
   }

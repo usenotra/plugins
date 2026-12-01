@@ -1,4 +1,3 @@
-import { createHmac, createVerify, timingSafeEqual } from "node:crypto";
 import { Clock, Config, Context, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import {
@@ -7,6 +6,7 @@ import {
   WIX_INSTANCE_MAX_AGE_MS,
   WIX_PAGE_SIZE,
   WIX_TOKEN_MARGIN_MS,
+  UNAUTHORIZED_STATUS,
   WIX_V3_PRODUCT_FIELDS,
 } from "../constants/wix";
 import { InvalidWixInstance, InvalidWixWebhook, type PlatformApiError } from "../errors";
@@ -22,14 +22,13 @@ import {
   WixWebhookEvent,
 } from "../schemas/wix";
 import type { WixInstance, WixScriptParameters, WixSiteInfo } from "../types/wix";
+import { signedInstancePayload, signedJwtPayload } from "../utils/wix-signatures";
 import { platformCall } from "./http.server";
 
 type Result<A> = Effect.Effect<A, PlatformApiError>;
 type ProductsV3 = (typeof WixProductsV3.Type)["products"];
 type ProductsV1 = (typeof WixProductsV1.Type)["products"];
 type Posts = (typeof WixPosts.Type)["posts"];
-
-const base64Url = (value: string) => Buffer.from(value.replace(/-/g, "+").replace(/_/g, "/"), "base64");
 
 export class WixApi extends Context.Service<
   WixApi,
@@ -99,42 +98,41 @@ export class WixApi extends Context.Service<
             ),
             schema,
           ),
-        ).pipe(Effect.withSpan(`Wix.${operation}`));
+        ).pipe(
+          Effect.tapError((error) =>
+            error.status === UNAUTHORIZED_STATUS ? Effect.sync(() => tokens.delete(instanceId)) : Effect.void,
+          ),
+          Effect.withSpan(`Wix.${operation}`),
+        );
 
       const verifyInstance = Effect.fn("Wix.verifyInstance")(function* (instance: string) {
-        const [signature, payload] = instance.split(".");
-        if (!signature || !payload) {
-          return yield* new InvalidWixInstance({ reason: "malformed" });
-        }
-        const expected = createHmac("sha256", Redacted.value(appSecret)).update(payload).digest();
-        const actual = base64Url(signature);
-        if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+        const payload = signedInstancePayload(instance, Redacted.value(appSecret));
+        if (payload === null) {
           return yield* new InvalidWixInstance({ reason: "signature" });
         }
-        const data = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(WixInstancePayload))(
-          base64Url(payload).toString("utf8"),
-        ).pipe(Effect.mapError(() => new InvalidWixInstance({ reason: "payload" })));
+        const data = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(WixInstancePayload))(payload).pipe(
+          Effect.mapError(() => new InvalidWixInstance({ reason: "payload" })),
+        );
+        const signedAt = Date.parse(data.signDate);
         const now = yield* Clock.currentTimeMillis;
-        if (now - Date.parse(data.signDate) > WIX_INSTANCE_MAX_AGE_MS) {
+        if (Number.isNaN(signedAt) || now - signedAt > WIX_INSTANCE_MAX_AGE_MS) {
           return yield* new InvalidWixInstance({ reason: "expired" });
         }
         return { instanceId: data.instanceId };
       });
 
       const verifyWebhook = Effect.fn("Wix.verifyWebhook")(function* (body: string) {
-        const [header, payload, signature] = body.trim().split(".");
-        if (!header || !payload || !signature || !publicKey) {
-          return yield* new InvalidWixWebhook({ reason: "malformed" });
-        }
-        const valid = createVerify("RSA-SHA256")
-          .update(`${header}.${payload}`)
-          .verify(publicKey.replace(/\\n/g, "\n"), base64Url(signature));
-        if (!valid) {
+        const payload = signedJwtPayload(body, publicKey);
+        if (payload === null) {
           return yield* new InvalidWixWebhook({ reason: "signature" });
         }
-        const envelope = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(WixWebhookEnvelope))(
-          base64Url(payload).toString("utf8"),
-        ).pipe(Effect.mapError(() => new InvalidWixWebhook({ reason: "payload" })));
+        const envelope = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(WixWebhookEnvelope))(payload).pipe(
+          Effect.mapError(() => new InvalidWixWebhook({ reason: "payload" })),
+        );
+        const now = yield* Clock.currentTimeMillis;
+        if (envelope.exp !== undefined && envelope.exp * 1000 < now) {
+          return yield* new InvalidWixWebhook({ reason: "expired" });
+        }
         return yield* Schema.decodeUnknownEffect(Schema.fromJsonString(WixWebhookEvent))(envelope.data).pipe(
           Effect.mapError(() => new InvalidWixWebhook({ reason: "event" })),
         );

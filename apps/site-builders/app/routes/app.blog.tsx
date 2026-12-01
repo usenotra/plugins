@@ -50,7 +50,7 @@ export default function BlogReadiness() {
   const loaderData = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const [sourceId, setSourceId] = useState(loaderData.sourceId ?? loaderData.sources[0]?.id ?? "");
-  const latest = fetcher.data?.latest ?? loaderData.latest;
+  const latest = fetcher.data?.available === false ? null : (fetcher.data?.latest ?? loaderData.latest);
   const scan = () => fetcher.submit(sourceId ? { collectionId: sourceId } : {}, { method: "POST" });
 
   return (

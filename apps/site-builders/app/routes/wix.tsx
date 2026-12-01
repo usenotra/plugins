@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import { runApp } from "../runtime.server";
@@ -8,10 +9,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   if (!instance) {
     throw redirect("/?expired=1");
   }
-  const site = await runApp(siteForWixInstance(instance, true)).catch((error: unknown) => {
-    console.error(error);
-    return null;
-  });
+  const site = await runApp(
+    siteForWixInstance(instance, true).pipe(Effect.catchTag("InvalidWixInstance", () => Effect.succeed(null))),
+  );
   if (!site) {
     throw redirect("/?expired=1");
   }
