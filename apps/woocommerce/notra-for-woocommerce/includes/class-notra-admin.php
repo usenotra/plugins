@@ -18,6 +18,14 @@ final class Notra_Admin
             add_action('admin_post_notra_' . $action, array(__CLASS__, 'handle_' . $action));
         }
         add_filter('plugin_action_links_' . plugin_basename(NOTRA_WC_FILE), array(__CLASS__, 'action_links'));
+        add_action('admin_enqueue_scripts', array(__CLASS__, 'enqueue'));
+    }
+
+    public static function enqueue($hook)
+    {
+        if ($hook === 'woocommerce_page_' . self::SLUG) {
+            wp_enqueue_style('notra-admin', NOTRA_WC_URL . 'assets/admin.css', array(), NOTRA_WC_VERSION);
+        }
     }
 
     public static function menu()
@@ -60,17 +68,36 @@ final class Notra_Admin
         return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8', true);
     }
 
-    public static function form($action, $label, $primary = true, array $fields = array(), $confirm = '')
+    /**
+     * A one-button form for an admin action. $style is primary, secondary, link or delete (a red link).
+     */
+    public static function form($action, $label, $style = 'primary', array $fields = array(), $confirm = '')
     {
+        $classes = array(
+            'primary' => 'button button-primary',
+            'secondary' => 'button',
+            'link' => 'button-link',
+            'delete' => 'button-link button-link-delete',
+        );
         $ask = $confirm !== '' ? 'if(!confirm(this.dataset.confirm))return false;' : '';
-        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline-block;margin-right:8px" data-confirm="' . self::exact_attr($confirm) . '" onsubmit="' . $ask . 'this.querySelector(\'[type=submit]\').disabled=true;this.querySelector(\'.spinner\').classList.add(\'is-active\')">';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="notra-inline-form" data-confirm="' . self::exact_attr($confirm) . '" onsubmit="' . $ask . 'this.querySelector(\'[type=submit]\').disabled=true;this.querySelector(\'.spinner\').classList.add(\'is-active\')">';
         echo '<input type="hidden" name="action" value="notra_' . esc_attr($action) . '">';
         wp_nonce_field('notra_' . $action);
         foreach ($fields as $name => $value) {
             echo '<input type="hidden" name="' . esc_attr($name) . '" value="' . self::exact_attr($value) . '">';
         }
-        submit_button($label, is_string($primary) ? $primary : ($primary ? 'primary' : 'secondary'), 'submit', false);
-        echo '<span class="spinner" style="float:none;margin-top:0"></span></form>';
+        echo '<button type="submit" class="' . esc_attr(isset($classes[$style]) ? $classes[$style] : $classes['primary']) . '">' . esc_html($label) . '</button>';
+        echo '<span class="spinner"></span></form>';
+    }
+
+    public static function tone($score)
+    {
+        return $score >= 80 ? 'good' : ($score >= 50 ? 'warn' : 'bad');
+    }
+
+    public static function ago($iso)
+    {
+        return sprintf(__('%s ago', 'notra-for-woocommerce'), human_time_diff((int) strtotime((string) $iso)));
     }
 
     public static function handle_run_crawl()
@@ -190,18 +217,23 @@ final class Notra_Admin
         self::done('settings', $enabled ? __('llms.txt is live.', 'notra-for-woocommerce') : __('llms.txt is turned off.', 'notra-for-woocommerce'));
     }
 
-    private static function badge($score)
+    public static function badge($score)
     {
         if ($score === null) {
             return '<span class="notra-badge">' . esc_html__('Not run', 'notra-for-woocommerce') . '</span>';
         }
-        $tone = $score >= 80 ? 'good' : ($score >= 50 ? 'warn' : 'bad');
-        return '<span class="notra-badge notra-' . $tone . '">' . esc_html($score . ' / 100') . '</span>';
+        return '<span class="notra-badge notra-' . self::tone($score) . '">' . esc_html($score . ' / 100') . '</span>';
     }
 
-    private static function money($amount, $currency)
+    public static function money($amount, $currency)
     {
         return wp_strip_all_tags(wc_price($amount, array('currency' => $currency, 'decimals' => 0)));
+    }
+
+    private static function view($name, array $data = array())
+    {
+        extract($data, EXTR_SKIP);
+        require NOTRA_WC_DIR . 'views/' . $name . '.php';
     }
 
     public static function render()
@@ -219,22 +251,20 @@ final class Notra_Admin
         if (!isset($tabs[$tab])) {
             $tab = 'overview';
         }
-
-        echo '<div class="wrap"><h1>Notra</h1>';
-        echo '<style>.notra-badge{display:inline-block;padding:2px 8px;border-radius:10px;background:#f0f0f1;font-weight:600}.notra-good{background:#d1f2dc;color:#0a5c2b}.notra-warn{background:#fcf0c9;color:#6b4e00}.notra-bad{background:#fbdcdc;color:#8a1f1f}.notra-cards{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}.notra-card{background:#fff;border:1px solid #dcdcde;border-radius:4px;padding:12px 16px;min-width:180px}.notra-card strong{display:block;font-size:22px;margin-top:4px}.notra-answers{display:flex;gap:4px;flex-wrap:wrap}.notra-answers .notra-badge{font-weight:400}.notra-muted{color:#646970}.notra-row-actions form{margin-right:4px!important}.notra-row-actions .spinner{display:none}.notra-row-actions .spinner.is-active{display:inline-block}</style>';
-
         $notice = get_transient(self::NOTICE_KEY . get_current_user_id());
         if (is_array($notice)) {
             delete_transient(self::NOTICE_KEY . get_current_user_id());
-            echo '<div class="notice notice-' . esc_attr($notice['type']) . ' is-dismissible"><p>' . esc_html($notice['message']) . '</p></div>';
         }
 
-        echo '<nav class="nav-tab-wrapper">';
-        foreach ($tabs as $key => $label) {
-            echo '<a class="nav-tab' . ($key === $tab ? ' nav-tab-active' : '') . '" href="' . esc_url(self::url($key)) . '">' . esc_html($label) . '</a>';
-        }
-        echo '</nav>';
-
+        echo '<div class="wrap notra">';
+        self::view('header', array(
+            'tab' => $tab,
+            'tabs' => $tabs,
+            'notice' => is_array($notice) ? $notice : null,
+            'connected' => Notra_Options::is_connected(),
+            'project_name' => (string) Notra_Options::get('project_name'),
+            'organization_name' => (string) Notra_Options::get('organization_name'),
+        ));
         if ($tab === 'visibility') {
             Notra_Visibility_Admin::render();
         } else {
@@ -245,117 +275,82 @@ final class Notra_Admin
 
     public static function render_overview()
     {
-        $reports = array(
-            'crawl' => array(__('Can AI crawl your store?', 'notra-for-woocommerce'), Notra_Options::report('crawl')),
-            'products' => array(__('Product readiness', 'notra-for-woocommerce'), Notra_Options::report('products')),
-            'blog' => array(__('Blog readiness', 'notra-for-woocommerce'), Notra_Options::report('blog')),
-        );
-        echo '<h2>' . esc_html__('Readiness', 'notra-for-woocommerce') . '</h2><table class="widefat striped" style="max-width:640px"><tbody>';
-        foreach ($reports as $tab => $entry) {
-            $score = $entry[1] ? (int) $entry[1]['report']['score'] : null;
-            echo '<tr><td><a href="' . esc_url(self::url($tab)) . '">' . esc_html($entry[0]) . '</a></td><td>' . self::badge($score) . '</td></tr>';
+        $readiness = array();
+        foreach (array(
+            'crawl' => __('Can AI crawl your store?', 'notra-for-woocommerce'),
+            'products' => __('Product readiness', 'notra-for-woocommerce'),
+            'blog' => __('Blog readiness', 'notra-for-woocommerce'),
+        ) as $tab => $label) {
+            $stored = Notra_Options::report($tab);
+            $readiness[] = array(
+                'label' => $label,
+                'url' => self::url($tab),
+                'score' => $stored ? (int) $stored['report']['score'] : null,
+                'checked' => $stored ? self::ago($stored['created_at']) : '',
+            );
         }
-        echo '</tbody></table>';
 
         $api = Notra_Api::from_settings();
         $project_id = (string) Notra_Options::get('project_id');
-        if ($api === null || $project_id === '') {
-            echo '<div class="notice notice-info inline" style="margin-top:16px"><p>' . esc_html__('The checks above work without an account. Connect Notra to track AI crawlers, visits from assistants and how often ChatGPT, Claude, Gemini and Perplexity recommend your store.', 'notra-for-woocommerce') . ' <a href="' . esc_url(self::url('settings')) . '">' . esc_html__('Connect Notra', 'notra-for-woocommerce') . '</a></p></div>';
-        } else {
+        $traffic = null;
+        $assistants = array();
+        if ($api !== null && $project_id !== '') {
             $traffic = $api->traffic_overview($project_id, (string) wp_parse_url(home_url(), PHP_URL_HOST));
             $visibility = $api->visibility_overview($project_id);
-            if (is_wp_error($traffic)) {
-                echo '<div class="notice notice-warning inline"><p>' . esc_html($traffic->get_error_message()) . '</p></div>';
-            } else {
-                echo '<h2>' . esc_html(sprintf(__('AI traffic, last %d days', 'notra-for-woocommerce'), Notra_Policy::report_days())) . '</h2><div class="notra-cards">';
-                foreach (array('crawler' => __('AI crawler requests', 'notra-for-woocommerce'), 'cited' => __('Read live for answers', 'notra-for-woocommerce'), 'aiReferral' => __('Visits from assistants', 'notra-for-woocommerce')) as $key => $label) {
-                    echo '<div class="notra-card">' . esc_html($label) . '<strong>' . esc_html(number_format_i18n((int) $traffic['totals'][$key])) . '</strong></div>';
-                }
-                echo '</div>';
+            $labels = Notra_Visibility::engine_labels($api, $project_id);
+            $labels = is_wp_error($labels) ? array() : $labels;
+            foreach (is_wp_error($visibility) ? array() : $visibility['engines'] as $engine) {
+                $assistants[] = array(
+                    'label' => isset($labels[$engine['engine']]) ? $labels[$engine['engine']] : $engine['engine'],
+                    'mentioned' => round($engine['mentionRate'] * 100) . '%',
+                    'linked' => number_format_i18n((int) $engine['citations']),
+                    'rank' => $engine['avgPosition'] === null ? '–' : '#' . $engine['avgPosition'],
+                );
             }
-            if (!is_wp_error($visibility) && count($visibility['engines']) > 0) {
-                echo '<h2>' . esc_html(sprintf(__('AI visibility, last %d days', 'notra-for-woocommerce'), Notra_Policy::report_days())) . '</h2><table class="widefat striped" style="max-width:640px"><thead><tr><th>' . esc_html__('Engine', 'notra-for-woocommerce') . '</th><th>' . esc_html__('Mentioned', 'notra-for-woocommerce') . '</th><th>' . esc_html__('Cited your site', 'notra-for-woocommerce') . '</th></tr></thead><tbody>';
-                $labels = Notra_Visibility::engine_labels($api, $project_id);
-                if (is_wp_error($labels)) {
-                    $labels = array();
-                }
-                foreach ($visibility['engines'] as $engine) {
-                    echo '<tr><td>' . esc_html(isset($labels[$engine['engine']]) ? $labels[$engine['engine']] : $engine['engine']) . '</td><td>' . esc_html(round($engine['mentionRate'] * 100) . '%') . '</td><td>' . esc_html(number_format_i18n((int) $engine['citations'])) . '</td></tr>';
-                }
-                echo '</tbody></table>';
-            }
-            echo '<p><a href="' . esc_url(self::url('visibility')) . '">' . esc_html__('Manage prompts, competitors and scans', 'notra-for-woocommerce') . '</a></p>';
         }
 
-        $summary = Notra_Attribution::summary();
-        echo '<h2>' . esc_html__('Orders from AI assistants, last 30 days', 'notra-for-woocommerce') . '</h2>';
-        if (count($summary['sources']) === 0) {
-            echo '<p>' . esc_html__('None matched yet.', 'notra-for-woocommerce') . '</p>';
-        } else {
-            echo '<div class="notra-cards">';
-            foreach (array_slice($summary['sources'], 0, 4) as $row) {
-                echo '<div class="notra-card">' . esc_html(sprintf(_n('%1$s, %2$d order', '%1$s, %2$d orders', $row['orders'], 'notra-for-woocommerce'), $row['source'], $row['orders'])) . '<strong>' . esc_html(self::money($row['revenue'], $row['currency'])) . '</strong></div>';
-            }
-            echo '</div>';
-        }
+        self::view('overview', array(
+            'readiness' => $readiness,
+            'tracking' => $api !== null && $project_id !== '',
+            'traffic' => $traffic,
+            'assistants' => $assistants,
+            'orders' => Notra_Attribution::summary(),
+            'days' => Notra_Policy::report_days(),
+        ));
     }
 
     public static function render_crawl()
     {
         $stored = Notra_Options::report('crawl');
-        echo '<p>' . esc_html__('Checks your robots.txt for every major AI crawler, requests your store with their user agents, and looks for a sitemap, llms.txt, noindex tags, Product schema and content that only renders with JavaScript.', 'notra-for-woocommerce') . '</p>';
-        self::form('run_crawl', $stored ? __('Check again', 'notra-for-woocommerce') : __('Run check', 'notra-for-woocommerce'));
-        if (!$stored) {
-            return;
+        $counts = array('ok' => 0, 'blocked' => 0, 'intentional' => 0);
+        $checks = array();
+        if ($stored) {
+            foreach ($stored['report']['agents'] as $agent) {
+                $counts[$agent['status']]++;
+            }
+            $checks = $stored['report']['site'];
+            usort($checks, function ($a, $b) {
+                return (int) $a['passed'] - (int) $b['passed'];
+            });
         }
-        $report = $stored['report'];
-        echo '<p>' . self::badge((int) $report['score']) . ' ' . esc_html($report['base_url']) . '</p>';
-
-        $purposes = array('training' => __('Model training', 'notra-for-woocommerce'), 'search' => __('AI search index', 'notra-for-woocommerce'), 'user' => __('Live answers', 'notra-for-woocommerce'));
-        $statuses = array('ok' => array('good', __('Allowed', 'notra-for-woocommerce')), 'blocked' => array('bad', __('Blocked', 'notra-for-woocommerce')), 'intentional' => array('warn', __('Blocked (training)', 'notra-for-woocommerce')));
-        echo '<h2>' . esc_html__('AI agents', 'notra-for-woocommerce') . '</h2><table class="widefat striped"><thead><tr><th>Agent</th><th>Used for</th><th>robots.txt</th><th>Live request</th><th>Status</th></tr></thead><tbody>';
-        foreach ($report['agents'] as $agent) {
-            $live = $agent['live_status'] === null && $agent['live_reason'] === null ? 'robots.txt only' : ($agent['live_reason'] !== null ? $agent['live_reason'] : 'HTTP ' . $agent['live_status']);
-            $status = $statuses[$agent['status']];
-            echo '<tr><td>' . esc_html($agent['token'] . ' (' . $agent['operator'] . ')') . '</td><td>' . esc_html($purposes[$agent['purpose']]) . '</td><td>' . esc_html($agent['robots_allowed'] ? 'Allowed' : (string) $agent['robots_rule']) . '</td><td>' . esc_html($live) . '</td><td><span class="notra-badge notra-' . esc_attr($status[0]) . '">' . esc_html($status[1]) . '</span></td></tr>';
-        }
-        echo '</tbody></table>';
-
-        echo '<h2>' . esc_html__('Store checks', 'notra-for-woocommerce') . '</h2><table class="widefat striped"><thead><tr><th>Check</th><th>Result</th><th>Details</th></tr></thead><tbody>';
-        foreach ($report['site'] as $check) {
-            echo '<tr><td>' . esc_html($check['label']) . '</td><td><span class="notra-badge notra-' . ($check['passed'] ? 'good' : 'bad') . '">' . esc_html($check['passed'] ? 'Pass' : 'Fix') . '</span></td><td>' . esc_html($check['passed'] ? $check['detail'] : $check['detail'] . ' ' . $check['fix']) . '</td></tr>';
-        }
-        echo '</tbody></table>';
-        echo '<p class="description">' . esc_html__("Live requests come from your own server with each crawler's user agent. A firewall that verifies crawler IP ranges can treat them differently from the real crawler. Training crawlers are scored separately, because blocking them doesn't hide you from AI search.", 'notra-for-woocommerce') . '</p>';
+        self::view('crawl', array('stored' => $stored, 'counts' => $counts, 'checks' => $checks));
     }
 
     public static function render_readiness($kind, $action, $label, $intro, $item_label)
     {
         $stored = Notra_Options::report($kind);
-        echo '<p>' . esc_html($intro) . '</p>';
-        self::form($action, $stored ? __('Scan again', 'notra-for-woocommerce') : $label);
-        if (!$stored) {
-            return;
-        }
-        $report = $stored['report'];
-        echo '<p>' . self::badge((int) $report['score']) . ' ' . esc_html(sprintf(__('%1$d %2$s checked', 'notra-for-woocommerce'), $report['total'], $item_label)) . '</p>';
-        if (count($report['issues']) > 0) {
-            echo '<h2>' . esc_html__('Fix these first', 'notra-for-woocommerce') . '</h2><table class="widefat striped"><thead><tr><th>Check</th><th>Failing</th><th>How to fix it</th></tr></thead><tbody>';
-            foreach ($report['issues'] as $issue) {
-                echo '<tr><td>' . esc_html($issue['label']) . '</td><td>' . esc_html($issue['failing']) . '</td><td>' . esc_html($issue['fix']) . '</td></tr>';
+        $items = array();
+        if ($stored) {
+            foreach (array_slice($stored['report']['items'], 0, 50) as $item) {
+                $item['missing'] = array_values(array_map(function ($check) {
+                    return $check['label'];
+                }, array_filter($item['checks'], function ($check) {
+                    return !$check['passed'];
+                })));
+                $items[] = $item;
             }
-            echo '</tbody></table>';
         }
-        echo '<h2>' . esc_html__('Lowest scoring', 'notra-for-woocommerce') . '</h2><table class="widefat striped"><thead><tr><th>Title</th><th>Score</th><th>Missing</th></tr></thead><tbody>';
-        foreach (array_slice($report['items'], 0, 50) as $item) {
-            $missing = array_map(function ($check) {
-                return $check['label'];
-            }, array_filter($item['checks'], function ($check) {
-                return !$check['passed'];
-            }));
-            echo '<tr><td><a href="' . esc_url($item['edit_url']) . '">' . esc_html($item['title']) . '</a></td><td>' . self::badge((int) $item['score']) . '</td><td>' . esc_html(count($missing) > 0 ? implode(', ', $missing) : 'Nothing') . '</td></tr>';
-        }
-        echo '</tbody></table>';
+        self::view('readiness', compact('stored', 'action', 'label', 'intro', 'item_label', 'items'));
     }
 
     public static function render_products()
@@ -370,68 +365,35 @@ final class Notra_Admin
 
     public static function render_revenue()
     {
-        $summary = Notra_Attribution::summary();
-        echo '<p>' . esc_html__("Uses WooCommerce order attribution. An order counts when the visit came from an AI assistant by its referrer or a utm_source such as chatgpt.com. Many assistant apps send no referrer, so treat this as a lower bound.", 'notra-for-woocommerce') . '</p>';
-        self::form('refresh_revenue', __('Refresh', 'notra-for-woocommerce'), false);
-        if (count($summary['sources']) === 0) {
-            echo '<p>' . esc_html__('No orders from AI assistants in the last 30 days.', 'notra-for-woocommerce') . '</p>';
-            return;
-        }
-        echo '<h2>' . esc_html__('Last 30 days', 'notra-for-woocommerce') . '</h2><table class="widefat striped" style="max-width:640px"><thead><tr><th>Assistant</th><th>Orders</th><th>Revenue</th></tr></thead><tbody>';
-        foreach ($summary['sources'] as $row) {
-            echo '<tr><td>' . esc_html($row['source']) . '</td><td>' . esc_html($row['orders']) . '</td><td>' . esc_html(self::money($row['revenue'], $row['currency'])) . '</td></tr>';
-        }
-        echo '</tbody></table><h2>' . esc_html__('Recent AI orders', 'notra-for-woocommerce') . '</h2><table class="widefat striped" style="max-width:640px"><thead><tr><th>Order</th><th>Assistant</th><th>Total</th><th>Date</th></tr></thead><tbody>';
-        foreach ($summary['recent'] as $order) {
-            echo '<tr><td><a href="' . esc_url($order['edit_url']) . '">#' . esc_html($order['number']) . '</a></td><td>' . esc_html($order['source']) . '</td><td>' . esc_html(self::money($order['total'], $order['currency'])) . '</td><td>' . esc_html($order['date']) . '</td></tr>';
-        }
-        echo '</tbody></table>';
+        self::view('revenue', array('summary' => Notra_Attribution::summary(), 'days' => Notra_Policy::report_days()));
     }
 
     public static function render_settings()
     {
-        echo '<h2>' . esc_html__('Notra account', 'notra-for-woocommerce') . '</h2>';
-        if (!Notra_Options::is_connected()) {
-            echo '<p>' . wp_kses_post(sprintf(__('Paste a Notra API key with read and write access. Create one under API Keys in the <a href="%s" target="_blank" rel="noopener">Notra dashboard</a>.', 'notra-for-woocommerce'), 'https://app.usenotra.com')) . '</p>';
-            echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="notra_save_key">';
-            wp_nonce_field('notra_save_key');
-            echo '<table class="form-table"><tr><th><label for="notra-api-key">API key</label></th><td><input id="notra-api-key" type="password" name="api_key" class="regular-text" placeholder="ntra_..." autocomplete="off" required></td></tr>';
-            echo '<tr><th><label for="notra-org">Workspace ID or slug</label></th><td><input id="notra-org" type="text" name="organization_id" class="regular-text"><p class="description">' . esc_html__('Only needed when the key belongs to more than one workspace.', 'notra-for-woocommerce') . '</p></td></tr></table>';
-            submit_button(__('Connect', 'notra-for-woocommerce'));
-            echo '</form>';
-        } else {
-            echo '<p>' . esc_html(sprintf(__('Connected to the %s workspace.', 'notra-for-woocommerce'), Notra_Options::get('organization_name'))) . '</p>';
+        $connected = Notra_Options::is_connected();
+        $projects = array();
+        $projects_error = '';
+        $current = (string) Notra_Options::get('project_id');
+        if ($connected) {
             $api = Notra_Api::from_settings();
             $list = $api ? $api->list_projects() : null;
-            $projects = is_array($list) ? $list['projects'] : array();
-            $current = (string) Notra_Options::get('project_id');
             if (is_wp_error($list)) {
-                echo '<div class="notice notice-error inline"><p>' . esc_html(sprintf(__("Couldn't load your Notra projects: %s", 'notra-for-woocommerce'), $list->get_error_message())) . '</p></div>';
+                $projects_error = $list->get_error_message();
             }
+            $projects = is_array($list) ? $list['projects'] : array();
             if ($current !== '' && !in_array($current, array_column($projects, 'id'), true)) {
                 array_unshift($projects, array('id' => $current, 'name' => (string) Notra_Options::get('project_name')));
             }
-            echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="notra_select_project">';
-            wp_nonce_field('notra_select_project');
-            echo '<table class="form-table"><tr><th><label for="notra-project">' . esc_html__('Project for this store', 'notra-for-woocommerce') . '</label></th><td><select id="notra-project" name="project_id">';
-            $default = $current !== '' ? $current : (count($projects) > 0 ? (string) $projects[0]['id'] : 'new');
-            foreach ($projects as $project) {
-                echo '<option value="' . esc_attr($project['id']) . '"' . selected($default, $project['id'], false) . '>' . esc_html($project['name']) . '</option>';
-            }
-            echo '<option value="new"' . selected($default, 'new', false) . '>' . esc_html__('Create a new project for this store', 'notra-for-woocommerce') . '</option></select> ';
-            submit_button($current !== '' ? __('Switch project', 'notra-for-woocommerce') : __('Start tracking', 'notra-for-woocommerce'), 'primary', 'submit', false);
-            if (Notra_Options::is_tracking()) {
-                echo '<p class="description">' . esc_html__('AI crawler requests are sent to Notra from your server, and notra.js counts visits from AI assistants. Human page views from the server are dropped by Notra.', 'notra-for-woocommerce') . '</p>';
-            }
-            echo '</td></tr></table></form>';
-            self::form('disconnect', __('Disconnect', 'notra-for-woocommerce'), false);
         }
-
-        echo '<h2>llms.txt</h2>';
-        $enabled = (bool) Notra_Options::get('llms_enabled');
-        echo '<p>' . ($enabled
-            ? wp_kses_post(sprintf(__('Live at <a href="%s" target="_blank" rel="noopener">%s</a>. It lists your categories, products, posts and pages, and links to a Markdown version of every product.', 'notra-for-woocommerce'), esc_url(Notra_Llms::url()), esc_html(Notra_Llms::url())))
-            : esc_html__('Publish an llms.txt that points AI agents to your categories, products, guides and pages.', 'notra-for-woocommerce')) . '</p>';
-        self::form('toggle_llms', $enabled ? __('Turn off', 'notra-for-woocommerce') : __('Publish llms.txt', 'notra-for-woocommerce'), !$enabled);
+        self::view('settings', array(
+            'connected' => $connected,
+            'organization_name' => (string) Notra_Options::get('organization_name'),
+            'projects' => $projects,
+            'projects_error' => $projects_error,
+            'current' => $current,
+            'selected' => $current !== '' ? $current : (count($projects) > 0 ? (string) $projects[0]['id'] : 'new'),
+            'tracking' => Notra_Options::is_tracking(),
+            'llms_enabled' => (bool) Notra_Options::get('llms_enabled'),
+        ));
     }
 }

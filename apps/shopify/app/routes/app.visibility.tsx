@@ -5,6 +5,7 @@ import { useFetcher, useLoaderData } from "react-router";
 import { CompetitorsSection } from "../components/visibility/CompetitorsSection";
 import { PromptsSection } from "../components/visibility/PromptsSection";
 import { ScanSection } from "../components/visibility/ScanSection";
+import { VisibilityActionButton } from "../components/visibility/VisibilityActionButton";
 import { InvalidForm } from "../errors";
 import { runApp } from "../runtime.server";
 import { VisibilityIntent } from "../schemas/forms";
@@ -60,10 +61,15 @@ export default function Visibility() {
 
   return (
     <s-page heading="AI visibility">
+      {report.scan?.status === "running" ? null : (
+        <VisibilityActionButton slot="primary-action" command={{ intent: "run-scan" }} fetcher={fetcher}>
+          Run scan now
+        </VisibilityActionButton>
+      )}
       {fetcher.data?.kind === "error" ? <s-banner tone="critical">{fetcher.data.error}</s-banner> : null}
       {fetcher.data?.kind === "done" ? <s-banner tone="success">{fetcher.data.notice}</s-banner> : null}
 
-      <ScanSection scan={report.scan} engines={report.engines} fetcher={fetcher} />
+      <ScanSection scan={report.scan} engines={report.engines} />
       <PromptsSection
         prompts={report.prompts}
         answersComplete={report.answersComplete}

@@ -2,15 +2,16 @@ import { NOTRA_REPORT_DAYS } from "@notra-ecommerce/core/policy";
 import type { ScanSectionProps } from "../../types/visibility";
 import { formatDate, formatNumber, formatPercent } from "../../utils/format";
 import { plural } from "../../utils/plural";
-import { VisibilityActionButton } from "./VisibilityActionButton";
 
-export function ScanSection({ scan, engines, fetcher }: ScanSectionProps) {
+export function ScanSection({ scan, engines }: ScanSectionProps) {
   return (
     <>
-      <s-section heading="Scans">
+      <s-section heading="Latest scan">
         <s-stack direction="block" gap="base">
           {scan === null ? (
-            <s-paragraph>No scans yet. Add a few prompts, then run your first scan.</s-paragraph>
+            <s-paragraph>
+              No scans yet. Add a few prompts, then run your first scan from the top of the page.
+            </s-paragraph>
           ) : scan.status === "running" ? (
             <s-paragraph>
               <s-badge tone="warning">Running</s-badge>{" "}
@@ -30,11 +31,6 @@ export function ScanSection({ scan, engines, fetcher }: ScanSectionProps) {
               <s-badge tone="success">Done</s-badge>{" "}
               {`Last scan finished ${formatDate(scan.finishedAt ?? scan.startedAt)}. ${scan.summary.mentionCount} of ${scan.summary.completedChecks} answers mentioned your store.`}
             </s-paragraph>
-          )}
-          {scan?.status === "running" ? null : (
-            <VisibilityActionButton variant="primary" command={{ intent: "run-scan" }} fetcher={fetcher}>
-              Run scan now
-            </VisibilityActionButton>
           )}
           <s-text color="subdued">
             A scan asks every tracked prompt on every engine your project uses, and uses AI credits from your Notra

@@ -17,6 +17,7 @@ export interface VisibilityActionButtonProps {
   children: string;
   tone?: "critical";
   variant?: "primary" | "tertiary";
+  slot?: Lowercase<string>;
 }
 
 export interface AnswerBadge {
@@ -41,7 +42,7 @@ export interface VisibilityReport {
 
 export type VisibilityPage = { report: VisibilityReport; error: null } | { report: null; error: string | null };
 
-export type ScanSectionProps = Pick<VisibilityReport, "scan" | "engines"> & { fetcher: VisibilityFetcher };
+export type ScanSectionProps = Pick<VisibilityReport, "scan" | "engines">;
 
 export type PromptsSectionProps = Pick<VisibilityReport, "prompts" | "answersComplete" | "suggestions"> & {
   fetcher: VisibilityFetcher;
@@ -50,3 +51,8 @@ export type PromptsSectionProps = Pick<VisibilityReport, "prompts" | "answersCom
 export type CompetitorsSectionProps = Pick<VisibilityReport, "competitors" | "ownMentions" | "storeHost"> & {
   fetcher: VisibilityFetcher;
 };
+
+export interface PromptActionsProps {
+  prompt: VisibilityReport["prompts"][number];
+  fetcher: VisibilityFetcher;
+}

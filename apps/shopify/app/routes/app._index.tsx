@@ -193,10 +193,10 @@ export default function Overview() {
         <s-section heading={`AI visibility, last ${NOTRA_REPORT_DAYS} days`}>
           <s-table>
             <s-table-header-row>
-              <s-table-header listSlot="primary">Engine</s-table-header>
-              <s-table-header format="numeric">Mentioned</s-table-header>
-              <s-table-header format="numeric">Cited your site</s-table-header>
-              <s-table-header format="numeric">Avg. position</s-table-header>
+              <s-table-header listSlot="primary">Assistant</s-table-header>
+              <s-table-header format="numeric">Mentioned you</s-table-header>
+              <s-table-header format="numeric">Linked to your site</s-table-header>
+              <s-table-header format="numeric">Average rank</s-table-header>
             </s-table-header-row>
             <s-table-body>
               {visibility.engines.map((engine) => (
@@ -204,7 +204,7 @@ export default function Overview() {
                   <s-table-cell>{engine.label}</s-table-cell>
                   <s-table-cell>{formatPercent(engine.mentionRate)}</s-table-cell>
                   <s-table-cell>{formatNumber(engine.citations)}</s-table-cell>
-                  <s-table-cell>{engine.avgPosition === null ? "-" : engine.avgPosition.toFixed(1)}</s-table-cell>
+                  <s-table-cell>{engine.avgPosition === null ? "-" : `#${engine.avgPosition}`}</s-table-cell>
                 </s-table-row>
               ))}
             </s-table-body>
@@ -231,15 +231,22 @@ export default function Overview() {
 
       <s-section slot="aside" heading="Setup">
         <s-stack direction="block" gap="base">
-          <s-unordered-list>
-            <s-list-item>{data.connected ? `Tracking ${data.projectName}` : "Connect a Notra project"}</s-list-item>
-            <s-list-item>
-              <s-link href={data.editorUrl} target="_top">
-                Turn on the Notra app embed
-              </s-link>
-            </s-list-item>
-          </s-unordered-list>
-          <s-button href="/app/settings">Settings</s-button>
+          <s-stack direction="inline" gap="small-200" alignItems="center">
+            <s-icon
+              type={data.connected ? "check-circle-filled" : "circle"}
+              tone={data.connected ? "success" : "neutral"}
+            />
+            <s-text>{data.connected ? `Tracking ${data.projectName}` : "Connect a Notra project"}</s-text>
+          </s-stack>
+          <s-stack direction="inline" gap="small-200" alignItems="center">
+            <s-icon type="circle" tone="neutral" />
+            <s-link href={data.editorUrl} target="_top">
+              Turn on the Notra app embed
+            </s-link>
+          </s-stack>
+          <s-stack direction="inline">
+            <s-button href="/app/settings">Settings</s-button>
+          </s-stack>
         </s-stack>
       </s-section>
 

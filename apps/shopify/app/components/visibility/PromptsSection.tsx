@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
 import type { PromptsSectionProps, VisibilityActionResult } from "../../types/visibility";
 import { formatNumber } from "../../utils/format";
+import { PromptActions } from "./PromptActions";
 import { VisibilityActionButton } from "./VisibilityActionButton";
 
 export function PromptsSection({ prompts, answersComplete, suggestions, fetcher }: PromptsSectionProps) {
@@ -28,7 +29,9 @@ export function PromptsSection({ prompts, answersComplete, suggestions, fetcher 
               <s-table-header-row>
                 <s-table-header listSlot="primary">Prompt</s-table-header>
                 <s-table-header>Latest answers</s-table-header>
-                <s-table-header />
+                <s-table-header>
+                  <s-text accessibilityVisibility="exclusive">Actions</s-text>
+                </s-table-header>
               </s-table-header-row>
               <s-table-body>
                 {prompts.map((prompt) => (
@@ -53,27 +56,7 @@ export function PromptsSection({ prompts, answersComplete, suggestions, fetcher 
                       </s-stack>
                     </s-table-cell>
                     <s-table-cell>
-                      <s-stack direction="inline" gap="small-200">
-                        <VisibilityActionButton
-                          variant="tertiary"
-                          command={{
-                            intent: "set-prompt",
-                            promptId: prompt.id,
-                            enabled: prompt.enabled ? "false" : "true",
-                          }}
-                          fetcher={fetcher}
-                        >
-                          {prompt.enabled ? "Pause" : "Resume"}
-                        </VisibilityActionButton>
-                        <VisibilityActionButton
-                          variant="tertiary"
-                          tone="critical"
-                          command={{ intent: "delete-prompt", promptId: prompt.id }}
-                          fetcher={fetcher}
-                        >
-                          Remove
-                        </VisibilityActionButton>
-                      </s-stack>
+                      <PromptActions prompt={prompt} fetcher={fetcher} />
                     </s-table-cell>
                   </s-table-row>
                 ))}
