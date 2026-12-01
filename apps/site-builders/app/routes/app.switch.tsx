@@ -10,5 +10,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (Option.isNone(form) || !allowed.includes(form.value.siteId)) {
     throw redirect("/app");
   }
-  return redirect("/app", { headers: { "Set-Cookie": await rememberSites(request, [], form.value.siteId) } });
+  return redirect(`/app?site=${encodeURIComponent(form.value.siteId)}`, {
+    headers: { "Set-Cookie": await rememberSites(request, [], form.value.siteId) },
+  });
 };

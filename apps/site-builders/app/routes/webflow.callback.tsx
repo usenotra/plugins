@@ -43,5 +43,5 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     sites.map((site) => site.id),
     first.id,
   );
-  return redirect("/app", { headers: { "Set-Cookie": cookie } });
+  return redirect(`/app?site=${encodeURIComponent(first.id)}`, { headers: { "Set-Cookie": cookie } });
 };

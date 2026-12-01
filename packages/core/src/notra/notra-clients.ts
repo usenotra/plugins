@@ -93,7 +93,11 @@ export class NotraClients extends Context.Service<
     Layer.effect(
       NotraClients,
       Effect.gen(function* () {
-        const baseUrl = yield* Config.String("NOTRA_API_URL").pipe(Config.option);
+        // An empty override (as copied from .env.example) means production, like an unset one.
+        const baseUrl = Option.filter(
+          yield* Config.String("NOTRA_API_URL").pipe(Config.option),
+          (url) => url.trim() !== "",
+        );
         return NotraClients.of({
           forCredentials: (credentials) =>
             makeWorkspace(

@@ -144,7 +144,7 @@ export class WebflowApi extends Context.Service<
             call(
               "listItems",
               token,
-              HttpClientRequest.get(`/collections/${collectionId}/items`).pipe(
+              HttpClientRequest.get(`/collections/${collectionId}/items/live`).pipe(
                 HttpClientRequest.setUrlParams(pageParams(offset)),
               ),
               WebflowItems,

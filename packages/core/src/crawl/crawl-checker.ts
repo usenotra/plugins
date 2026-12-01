@@ -1,5 +1,5 @@
-import { Clock, Context, DateTime, Effect, Layer, Option } from "effect";
-import { FetchHttpClient, Headers, HttpClient, HttpClientRequest } from "effect/http";
+import { Clock, Context, DateTime, Effect, Layer, Option, Stream } from "effect";
+import { FetchHttpClient, Headers, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http";
 import {
   AI_AGENTS,
   BROWSER_USER_AGENT,
@@ -8,9 +8,7 @@ import {
   CRAWL_CONCURRENCY,
   CRAWL_FETCH_TIMEOUT,
   CRAWL_MAX_BODY_BYTES,
-  CRAWL_MAX_REDIRECTS,
 } from "../constants/ai-agents";
-import { BlockedAddress } from "../errors";
 import type {
   CrawlAgentResult,
   CrawlCheckInput,
@@ -20,8 +18,27 @@ import type {
   FetchedPage,
 } from "../types/crawl";
 import { hasNoindex, jsonLdTypes } from "../utils/html-signals";
-import { isPublicUrl } from "../utils/public-host";
+import { publicOnly } from "./public-client";
 import { evaluateRobots, parseRobots } from "../utils/robots";
+
+/** The body as text, reading at most CRAWL_MAX_BODY_BYTES however the server sends it. */
+const readCapped = (response: HttpClientResponse.HttpClientResponse) => {
+  let received = 0;
+  return response.stream.pipe(
+    Stream.takeUntil((chunk) => {
+      received += chunk.byteLength;
+      return received >= CRAWL_MAX_BODY_BYTES;
+    }),
+    Stream.runFold(
+      (): Array<Uint8Array> => [],
+      (chunks, chunk) => {
+        chunks.push(chunk);
+        return chunks;
+      },
+    ),
+    Effect.map((chunks) => new TextDecoder().decode(Buffer.concat(chunks).subarray(0, CRAWL_MAX_BODY_BYTES))),
+  );
+};
 
 const sameHost = (url: string, base: string) => {
   try {
@@ -113,19 +130,7 @@ export class CrawlChecker extends Context.Service<
   static readonly layer = Layer.effect(
     CrawlChecker,
     Effect.gen(function* () {
-      const client = (yield* HttpClient.HttpClient).pipe(
-        HttpClient.mapRequestEffect((request) =>
-          Effect.tryPromise({
-            try: () => isPublicUrl(request.url),
-            catch: () => new BlockedAddress({ url: request.url }),
-          }).pipe(
-            Effect.flatMap((allowed) =>
-              allowed ? Effect.succeed(request) : Effect.fail(new BlockedAddress({ url: request.url })),
-            ),
-          ),
-        ),
-        HttpClient.followRedirects(CRAWL_MAX_REDIRECTS),
-      );
+      const client = publicOnly(yield* HttpClient.HttpClient);
 
       const fetchPage = Effect.fn("CrawlChecker.fetchPage")(function* (url: string, userAgent: string) {
         const started = yield* Clock.currentTimeMillis;
@@ -133,19 +138,13 @@ export class CrawlChecker extends Context.Service<
           HttpClientRequest.setHeaders({ "user-agent": userAgent, accept: "text/html,text/plain;q=0.9,*/*;q=0.8" }),
           client.execute,
           Effect.flatMap((response) =>
-            Effect.map(
-              Number(Option.getOrElse(Headers.get(response.headers, "content-length"), () => "0")) >
-                CRAWL_MAX_BODY_BYTES
-                ? Effect.succeed("")
-                : response.text,
-              (body) => ({
-                status: response.status,
-                url: response.url,
-                body,
-                challengeHeader: Option.getOrElse(Headers.get(response.headers, "cf-mitigated"), () => ""),
-                robotsHeader: Option.getOrElse(Headers.get(response.headers, "x-robots-tag"), () => ""),
-              }),
-            ),
+            Effect.map(readCapped(response), (body) => ({
+              status: response.status,
+              url: response.url,
+              body,
+              challengeHeader: Option.getOrElse(Headers.get(response.headers, "cf-mitigated"), () => ""),
+              robotsHeader: Option.getOrElse(Headers.get(response.headers, "x-robots-tag"), () => ""),
+            })),
           ),
           Effect.timeout(CRAWL_FETCH_TIMEOUT),
           Effect.result,

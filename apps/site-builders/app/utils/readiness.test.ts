@@ -15,6 +15,12 @@ describe("articleChecks", () => {
     expect(checks.filter((check) => !check.passed).map((check) => check.id)).toEqual([]);
   });
 
+  test("counts a question heading that has bold text or a link inside", () => {
+    const html = '<h2>What is <strong>Webflow</strong>?</h2><h3>Is it <a href="/x">free</a> ?</h3><h2>Plain</h2>';
+    const checks = articleChecks({ id: "1", title: "t", url: null, adminUrl: "", html }, []);
+    expect(checks.find((check) => check.id === "question-headings")?.passed).toBe(true);
+  });
+
   test("leaves out checks the platform has no data for", () => {
     const checks = articleChecks({ id: "1", title: "t", url: null, adminUrl: "", html: "<p>x</p>" }, []);
     expect(checks.map((check) => check.id)).not.toContain("author");

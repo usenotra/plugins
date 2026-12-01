@@ -133,6 +133,10 @@ export const WixPosts = Schema.Struct({
   pagingMetadata: Schema.optional(CursorPaging),
 });
 
-export const WixWebhookEnvelope = Schema.Struct({ data: Schema.String, exp: Schema.optional(Schema.Number) });
+export const WixWebhookEnvelope = Schema.Struct({
+  data: Schema.String,
+  exp: Schema.optional(Schema.Number),
+  iat: Schema.optional(Schema.Number),
+});
 
 export const WixWebhookEvent = Schema.Struct({ eventType: Schema.String, instanceId: Schema.String });

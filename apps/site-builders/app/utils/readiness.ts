@@ -3,7 +3,7 @@ import { DIRECT_ANSWER_WORDS, MIN_ARTICLE_WORDS, MIN_HEADINGS, MIN_PRODUCT_WORDS
 import type { ArticleInput, ProductInput, ReadinessCheck, ReadinessItem, ReadinessReport } from "../types/readiness";
 import { linkKind } from "./urls";
 
-const QUESTION_HEADING = /<h[23][^>]*>[^<]*\?\s*<\/h[23]>/gi;
+const SUBHEADING = /<h[23][^>]*>([\s\S]*?)<\/h[23]>/gi;
 const HREF = /href="([^"]+)"/gi;
 const PARAGRAPH_END = /<\/p>/i;
 
@@ -94,7 +94,11 @@ export function articleChecks(article: ArticleInput, siteHosts: ReadonlyArray<st
   const html = article.html;
   const words = wordCount(stripHtml(html));
   const headings = countTags(html, "h2") + countTags(html, "h3");
-  const questionHeadings = (html.match(QUESTION_HEADING) ?? []).length;
+  const questionHeadings = [...html.matchAll(SUBHEADING)].filter((match) =>
+    stripHtml(match[1] ?? "")
+      .trim()
+      .endsWith("?"),
+  ).length;
   const lists = countTags(html, "ul") + countTags(html, "ol") + countTags(html, "table");
   const kinds = [...html.matchAll(HREF)].map((match) => linkKind(match[1] ?? "", siteHosts));
   const answerWords = wordCount(stripHtml(html.split(PARAGRAPH_END)[0] ?? ""));

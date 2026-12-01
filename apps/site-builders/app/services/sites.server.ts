@@ -128,6 +128,10 @@ export const selectProject = Effect.fn("Sites.selectProject")(function* (site: S
     return yield* new TrackingUnavailable();
   }
 
+  // Take the old project's script off first. If that fails nothing changes, so it can't keep reporting to a project the app no longer shows.
+  if (site.trackerVersion) {
+    yield* removeTracker(site);
+  }
   const updated = yield* db.use("site.update", (client) =>
     client.site.update({
       where: { id: site.id },

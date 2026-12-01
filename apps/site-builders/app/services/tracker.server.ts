@@ -128,6 +128,9 @@ export const publishSite = Effect.fn("Tracker.publish")(function* (site: SiteRec
   );
   const db = yield* Database;
   yield* db.use("site.update", (client) =>
-    client.site.update({ where: { id: site.id }, data: { baseUrl: webflowSiteInfo(info, true).baseUrl } }),
+    client.site.update({
+      where: { id: site.id },
+      data: (({ baseUrl, hosts }) => ({ baseUrl, hosts: [...hosts] }))(webflowSiteInfo(info, true)),
+    }),
   );
 });

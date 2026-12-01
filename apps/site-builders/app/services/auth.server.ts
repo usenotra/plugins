@@ -90,8 +90,10 @@ export async function requireSite(request: Request): Promise<SiteContext> {
     }
     return { site, platform: "wix", linkQuery: `instance=${encodeURIComponent(instance)}` };
   }
+  // A rendered page carries its site in ?site=, so a switch in another tab can't redirect its forms to another site.
   const session = await getSession(request);
-  const siteId = Option.getOrNull(Schema.decodeUnknownOption(Schema.String)(session.get("siteId")));
+  const siteId =
+    url.searchParams.get("site") ?? Option.getOrNull(Schema.decodeUnknownOption(Schema.String)(session.get("siteId")));
   const allowed = await sessionSiteIds(request);
   if (!siteId || !allowed.includes(siteId)) {
     throw redirect(allowed.length > 0 ? "/?error=session" : "/");
@@ -101,5 +103,5 @@ export async function requireSite(request: Request): Promise<SiteContext> {
     throw redirect("/?error=session");
   }
   const platform: Platform = site.platform === "wix" ? "wix" : "webflow";
-  return { site, platform, linkQuery: "" };
+  return { site, platform, linkQuery: `site=${encodeURIComponent(site.id)}` };
 }

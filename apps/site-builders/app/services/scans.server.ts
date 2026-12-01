@@ -10,8 +10,8 @@ import type { SiteRecord } from "../types/site";
 import { articleReport, productReport } from "../utils/readiness";
 import { siteArticles, siteProducts } from "./content.server";
 import { Database } from "./database.server";
-import { setBlogCollection, upsertSite } from "./sites.server";
-import { refreshWebflowSite } from "./webflow-content.server";
+import { currentSite } from "./site-refresh.server";
+import { setBlogCollection } from "./sites.server";
 
 const saveReport = Effect.fn("Scans.save")(function* (
   siteId: string,
@@ -24,6 +24,11 @@ const saveReport = Effect.fn("Scans.save")(function* (
       data: { siteId, kind, score: report.score, report: JSON.parse(JSON.stringify(report)) },
     }),
   );
+});
+
+const clearReports = Effect.fn("Scans.clear")(function* (siteId: string, kind: ScanKind) {
+  const db = yield* Database;
+  yield* db.use("scanReport.deleteMany", (client) => client.scanReport.deleteMany({ where: { siteId, kind } }));
 });
 
 export const latestReport = Effect.fn("Scans.latest")(function* (siteId: string, kind: ScanKind) {
@@ -48,10 +53,7 @@ export const latestReadinessReport = Effect.fn("Scans.latestReadiness")(function
 });
 
 export const runCrawlCheck = Effect.fn("Scans.crawl")(function* (stored: SiteRecord) {
-  const site =
-    stored.platform === "webflow" && !stored.baseUrl
-      ? yield* upsertSite("webflow", stored.externalId, yield* refreshWebflowSite(stored), null)
-      : stored;
+  const site = yield* currentSite(stored);
   if (!site.baseUrl) {
     return yield* new InvalidForm({ message: "Publish your site first, then run the check." });
   }
@@ -96,18 +98,15 @@ export const runCrawlCheck = Effect.fn("Scans.crawl")(function* (stored: SiteRec
 export const runProductScan = Effect.fn("Scans.products")(function* (site: SiteRecord) {
   const products = yield* siteProducts(site);
   const report = productReport(products.items);
-  if (products.available) {
-    yield* saveReport(site.id, "products", report);
-  }
+  yield* products.available ? saveReport(site.id, "products", report) : clearReports(site.id, "products");
   return { report, available: products.available };
 });
 
-export const runBlogScan = Effect.fn("Scans.blog")(function* (site: SiteRecord, sourceId: string | null) {
+export const runBlogScan = Effect.fn("Scans.blog")(function* (stored: SiteRecord, sourceId: string | null) {
+  const site = yield* currentSite(stored);
   const articles = yield* siteArticles(site, sourceId);
   const report = articleReport(articles.items, site.hosts);
-  if (articles.available) {
-    yield* saveReport(site.id, "blog", report);
-  }
+  yield* articles.available ? saveReport(site.id, "blog", report) : clearReports(site.id, "blog");
   if (articles.sourceId && articles.sourceId !== site.blogCollectionId) {
     yield* setBlogCollection(site.id, articles.sourceId);
   }

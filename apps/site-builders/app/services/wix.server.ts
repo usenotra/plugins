@@ -34,7 +34,9 @@ export class WixApi extends Context.Service<
   WixApi,
   {
     verifyInstance(instance: string): Effect.Effect<WixInstance, InvalidWixInstance>;
-    verifyWebhook(body: string): Effect.Effect<typeof WixWebhookEvent.Type, InvalidWixWebhook>;
+    verifyWebhook(
+      body: string,
+    ): Effect.Effect<typeof WixWebhookEvent.Type & { issuedAt: number | null }, InvalidWixWebhook>;
     siteInfo(instanceId: string): Result<WixSiteInfo>;
     catalogVersion(instanceId: string): Result<string>;
     listProductsV3(instanceId: string, limit: number): Result<ProductsV3>;
@@ -133,9 +135,10 @@ export class WixApi extends Context.Service<
         if (envelope.exp !== undefined && envelope.exp * 1000 < now) {
           return yield* new InvalidWixWebhook({ reason: "expired" });
         }
-        return yield* Schema.decodeUnknownEffect(Schema.fromJsonString(WixWebhookEvent))(envelope.data).pipe(
+        const event = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(WixWebhookEvent))(envelope.data).pipe(
           Effect.mapError(() => new InvalidWixWebhook({ reason: "event" })),
         );
+        return { ...event, issuedAt: envelope.iat === undefined ? null : envelope.iat * 1000 };
       });
 
       const siteInfo = (instanceId: string) =>
