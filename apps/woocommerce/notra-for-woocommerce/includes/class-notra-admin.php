@@ -295,8 +295,13 @@ final class Notra_Admin
         $traffic = null;
         $assistants = array();
         if ($api !== null && $project_id !== '') {
-            $traffic = $api->traffic_overview($project_id, (string) wp_parse_url(home_url(), PHP_URL_HOST));
-            $visibility = $api->visibility_overview($project_id);
+            $days = '?days=' . Notra_Policy::report_days();
+            $reports = $api->geo_many($project_id, array(
+                'traffic' => '/traffic/overview' . $days . '&host=' . rawurlencode((string) wp_parse_url(home_url(), PHP_URL_HOST)),
+                'visibility' => '/visibility/overview' . $days,
+            ));
+            $traffic = $reports['traffic'];
+            $visibility = $reports['visibility'];
             $labels = Notra_Visibility::engine_labels($api, $project_id);
             $labels = is_wp_error($labels) ? array() : $labels;
             foreach (is_wp_error($visibility) ? array() : $visibility['engines'] as $engine) {

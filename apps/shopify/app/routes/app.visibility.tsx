@@ -1,8 +1,10 @@
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { Effect, Schema } from "effect";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { useFetcher, useLoaderData } from "react-router";
+import { useEffect } from "react";
+import { useFetcher, useLoaderData, useRevalidator } from "react-router";
 import { CompetitorsSection } from "../components/visibility/CompetitorsSection";
+import { SCAN_REFRESH_MS } from "../constants/visibility";
 import { PromptsSection } from "../components/visibility/PromptsSection";
 import { ScanSection } from "../components/visibility/ScanSection";
 import { VisibilityActionButton } from "../components/visibility/VisibilityActionButton";
@@ -36,6 +38,21 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<Visibilit
 export default function Visibility() {
   const { report, error } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
+  const revalidator = useRevalidator();
+  const scanRunning = report?.scan?.status === "running";
+
+  // While a scan runs, reload the report so progress and new answers show up without a page reload.
+  useEffect(() => {
+    if (!scanRunning) {
+      return;
+    }
+    const timer = setInterval(() => {
+      if (revalidator.state === "idle") {
+        void revalidator.revalidate();
+      }
+    }, SCAN_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [scanRunning, revalidator]);
 
   if (!report && error) {
     return (
@@ -61,7 +78,7 @@ export default function Visibility() {
 
   return (
     <s-page heading="AI visibility">
-      {report.scan?.status === "running" ? null : (
+      {scanRunning ? null : (
         <VisibilityActionButton slot="primary-action" command={{ intent: "run-scan" }} fetcher={fetcher}>
           Run scan now
         </VisibilityActionButton>

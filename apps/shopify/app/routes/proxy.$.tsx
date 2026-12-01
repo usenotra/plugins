@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import type { LoaderFunctionArgs } from "react-router";
 import { APP_PROXY_PREFIX, PRODUCT_MARKDOWN_PATH } from "../constants/notra";
 import { runWithAdmin } from "../runtime.server";
-import { renderLlmsTxt, renderProductMarkdown, trackAgentRequest } from "../services/agent-content.server";
+import { cachedLlmsTxt, renderProductMarkdown, trackAgentRequest } from "../services/agent-content.server";
 import { getShop } from "../services/shop.server";
 import { authenticate } from "../shopify.server";
 import { textResponse } from "../utils/text-response";
@@ -20,7 +20,8 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const prefix = url.searchParams.get("path_prefix") ?? APP_PROXY_PREFIX;
   const incomingJourneyId = getJourneyId(url);
   const handle = PRODUCT_MARKDOWN_PATH.exec(path)?.[1];
-  const content = path === "llms.txt" ? renderLlmsTxt() : handle ? renderProductMarkdown(handle) : Effect.succeed(null);
+  const content =
+    path === "llms.txt" ? cachedLlmsTxt(session.shop) : handle ? renderProductMarkdown(handle) : Effect.succeed(null);
 
   return runWithAdmin(
     admin,

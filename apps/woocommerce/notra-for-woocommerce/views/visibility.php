@@ -31,6 +31,8 @@ if ($error !== '') : ?>
                     <?php echo esc_html($scan['text']); ?>
                     <?php if (isset($scan['refresh_url'])) : ?>
                         <a href="<?php echo esc_url($scan['refresh_url']); ?>"><?php esc_html_e('Refresh', 'notra-for-woocommerce'); ?></a>
+                        <span class="notra-muted"><?php esc_html_e('This page updates every 15 seconds while the scan runs.', 'notra-for-woocommerce'); ?></span>
+                        <script>setTimeout(function () { window.location.reload(); }, 15000);</script>
                     <?php endif; ?>
                 </p>
             <?php endif; ?>

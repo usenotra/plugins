@@ -8,6 +8,7 @@ final class Notra_Api
 {
     const BASE_URL = 'https://api.usenotra.com/v1';
     const DASHBOARD_URL = 'https://app.usenotra.com';
+    const TIMEOUT = 15;
 
     private $api_key;
     private $organization_id;
@@ -29,7 +30,7 @@ final class Notra_Api
         return defined('NOTRA_API_URL') ? NOTRA_API_URL : self::BASE_URL;
     }
 
-    private function request($method, $path, $body = null)
+    private function headers()
     {
         $headers = array(
             'Authorization' => 'Bearer ' . $this->api_key,
@@ -39,7 +40,69 @@ final class Notra_Api
         if ($this->organization_id !== '') {
             $headers['X-Notra-Organization-Id'] = $this->organization_id;
         }
-        $args = array('method' => $method, 'headers' => $headers, 'timeout' => 15);
+        return $headers;
+    }
+
+    private static function parse($status, $body)
+    {
+        $json = json_decode((string) $body, true);
+        if ($status >= 200 && $status < 300 && is_array($json)) {
+            return $json;
+        }
+        return new WP_Error('notra_api', self::describe_error($status, $json), array('status' => $status));
+    }
+
+    private static function unreachable()
+    {
+        return new WP_Error('notra_unreachable', __("Couldn't reach Notra. Try again in a minute.", 'notra-for-woocommerce'));
+    }
+
+    /**
+     * Sends independent GET requests at the same time, like the crawl check does, so a screen that needs several
+     * reports waits for the slowest one instead of all of them in a row. Results keep the keys of $paths.
+     */
+    public function get_many(array $paths)
+    {
+        if (!class_exists('\WpOrg\Requests\Requests')) {
+            $results = array();
+            foreach ($paths as $key => $path) {
+                $results[$key] = $this->request('GET', $path);
+            }
+            return $results;
+        }
+        $requests = array();
+        foreach ($paths as $key => $path) {
+            $requests[$key] = array(
+                'url' => $this->base_url() . $path,
+                'headers' => $this->headers(),
+                'type' => 'GET',
+                'options' => array('timeout' => self::TIMEOUT, 'verify' => true),
+            );
+        }
+        $responses = \WpOrg\Requests\Requests::request_multiple($requests);
+        $results = array();
+        foreach ($paths as $key => $path) {
+            $response = isset($responses[$key]) ? $responses[$key] : null;
+            $results[$key] = $response instanceof \WpOrg\Requests\Response
+                ? self::parse((int) $response->status_code, $response->body)
+                : self::unreachable();
+        }
+        return $results;
+    }
+
+    /**
+     * GET requests for a GEO endpoint of the project, sent together. See get_many().
+     */
+    public function geo_many($project_id, array $paths)
+    {
+        return $this->get_many(array_map(function ($path) use ($project_id) {
+            return self::project_path($project_id) . '/geo' . $path;
+        }, $paths));
+    }
+
+    private function request($method, $path, $body = null)
+    {
+        $args = array('method' => $method, 'headers' => $this->headers(), 'timeout' => self::TIMEOUT);
         if ($body !== null) {
             $args['headers']['Content-Type'] = 'application/json';
             $args['body'] = wp_json_encode($body);
@@ -47,15 +110,9 @@ final class Notra_Api
 
         $response = wp_remote_request($this->base_url() . $path, $args);
         if (is_wp_error($response)) {
-            return new WP_Error('notra_unreachable', __("Couldn't reach Notra. Try again in a minute.", 'notra-for-woocommerce'));
+            return self::unreachable();
         }
-
-        $status = (int) wp_remote_retrieve_response_code($response);
-        $json = json_decode(wp_remote_retrieve_body($response), true);
-        if ($status >= 200 && $status < 300 && is_array($json)) {
-            return $json;
-        }
-        return new WP_Error('notra_api', self::describe_error($status, $json), array('status' => $status));
+        return self::parse((int) wp_remote_retrieve_response_code($response), wp_remote_retrieve_body($response));
     }
 
     private static function describe_error($status, $json)
@@ -109,17 +166,6 @@ final class Notra_Api
     public function issue_ingest_token($project_id)
     {
         return $this->request('POST', '/geo/ingest/token?projectId=' . rawurlencode($project_id));
-    }
-
-    public function traffic_overview($project_id, $host)
-    {
-        $query = http_build_query(array('days' => Notra_Policy::report_days(), 'host' => $host));
-        return $this->request('GET', self::project_path($project_id) . '/geo/traffic/overview?' . $query);
-    }
-
-    public function visibility_overview($project_id)
-    {
-        return $this->request('GET', self::project_path($project_id) . '/geo/visibility/overview?days=' . Notra_Policy::report_days());
     }
 
     public function add_tracked_domains($project_id, array $hosts)

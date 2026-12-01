@@ -3,3 +3,8 @@ export interface TextResponseOptions {
   personalized?: boolean;
   vary?: string;
 }
+
+export interface RenderedMarkdown {
+  markdown: string;
+  host: string;
+}

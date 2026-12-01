@@ -154,7 +154,7 @@ Test this on two kinds of hosting. With PHP-FPM, the plugin sends every request 
 
 1. With no prompts, the tab shows "No scans yet" and the add form. Add two prompts on separate lines and one that is already tracked: the notice says how many were added and skipped. A line shorter than 8 characters is rejected before anything is sent.
 2. **Pause** a prompt: it shows "Paused" and the button turns into **Resume**. **Remove** asks for confirmation.
-3. **Run scan now** starts a scan and the tab shows it as running with a **Refresh** link. A second start while one runs shows "A scan is already running". After it finishes, each prompt shows a badge per assistant, such as "ChatGPT: #2, linked", and the assistant table fills in.
+3. **Run scan now** starts a scan and the tab shows it as running. The tab reloads every 15 seconds until the scan ends, then shows **Run scan now** again. A second start while one runs shows "A scan is already running". After it finishes, each prompt shows a badge per assistant, such as "ChatGPT: #2, linked", and the assistant table fills in.
 4. Add a competitor as `https://www.example.com/en`: the website column shows `example.com`. **Find competitors for me** lists suggestions for the store's domain with **Track** buttons, or an error for a domain Notra can't analyze.
 5. Prompt suggestions from Search Console show under the prompts with **Track** and **Dismiss** once the project has some.
 
@@ -220,7 +220,7 @@ The app proxy forwards the visitor's `User-Agent`, `Referer` and `Accept` header
 
 6. Overview: AI traffic and visibility cards should load. With a key that has no GEO plan, you should see the plan message instead of an error page.
 7. Agent requests to `llms.txt` and product Markdown on the app proxy get `?ntr=` links and `Cache-Control: private, no-store`, like on WooCommerce.
-8. **AI visibility** page: run steps 1, 3, 4 and 5 of the WooCommerce AI visibility tab. Shopify has no **Refresh** link (reload the page while a scan runs) and **Remove** doesn't ask for confirmation. Suggested competitors stay listed while you track them one by one, until the page reloads.
+8. **AI visibility** page: run the steps of the WooCommerce AI visibility tab. **Run scan now** sits in the page header and the page refreshes its data every 15 seconds while a scan runs. Pause, Resume and Remove are in each prompt's **…** menu, and Remove doesn't ask for confirmation. Suggested competitors stay listed while you track them one by one, until the page reloads.
 
 ### Webhooks and uninstall
 

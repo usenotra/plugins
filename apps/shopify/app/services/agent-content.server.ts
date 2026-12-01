@@ -3,9 +3,10 @@ import { buildLlmsTxt, markdownLabel } from "@notra-ecommerce/core/llms";
 import { GeoIngest } from "@notra-ecommerce/core/notra-ingest";
 import type { GeoRequestPayload } from "@notra-ecommerce/core/types/notra";
 import type { Shop } from "@prisma/client";
-import { DateTime, Effect } from "effect";
+import { Clock, DateTime, Effect } from "effect";
 import { APP_PROXY_PREFIX } from "../constants/notra";
-import { LLMS_ARTICLE_LIMIT, LLMS_PRODUCT_LIMIT } from "../constants/shopify";
+import { LLMS_ARTICLE_LIMIT, LLMS_CACHE_MS, LLMS_PRODUCT_LIMIT } from "../constants/shopify";
+import type { RenderedMarkdown } from "../types/http";
 import { isAgentCatalogProduct, productPageUrl } from "../utils/product";
 import { Crypto } from "./crypto.server";
 import { getProductByHandle, getShopInfo, getStoreIndex, listArticles, listProducts } from "./shopify-admin.server";
@@ -63,6 +64,23 @@ export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
     ],
   });
   return { markdown, host: info.shop.primaryDomain.host };
+});
+
+/**
+ * llms.txt needs several Admin API queries, so each app instance keeps the rendered catalog for a few minutes,
+ * the same window browsers and CDNs may cache it for. Agents get their journey links added per request.
+ */
+const llmsTxtCache = new Map<string, { value: RenderedMarkdown; expiresAt: number }>();
+
+export const cachedLlmsTxt = Effect.fn("AgentContent.cachedLlmsTxt")(function* (shop: string) {
+  const now = yield* Clock.currentTimeMillis;
+  const hit = llmsTxtCache.get(shop);
+  if (hit && hit.expiresAt > now) {
+    return hit.value;
+  }
+  const value = yield* renderLlmsTxt();
+  llmsTxtCache.set(shop, { value, expiresAt: now + LLMS_CACHE_MS });
+  return value;
 });
 
 export const renderProductMarkdown = Effect.fn("AgentContent.productMarkdown")(function* (handle: string) {

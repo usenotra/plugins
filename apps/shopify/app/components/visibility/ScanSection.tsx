@@ -19,7 +19,7 @@ export function ScanSection({ scan, engines }: ScanSectionProps) {
                 scan.summary.plannedChecks === null
                   ? `${plural(scan.summary.completedChecks, "answer", "answers")} collected.`
                   : `${scan.summary.completedChecks} of ${scan.summary.plannedChecks} answers collected.`
-              }`}
+              } This page updates on its own.`}
             </s-paragraph>
           ) : scan.status === "failed" ? (
             <s-paragraph>

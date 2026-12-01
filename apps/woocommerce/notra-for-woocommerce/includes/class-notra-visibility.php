@@ -18,21 +18,28 @@ final class Notra_Visibility
             return $cached;
         }
 
-        $prompts = $api->geo('GET', $project_id, '/prompts');
-        if (is_wp_error($prompts)) {
-            return $prompts;
+        $days = '?days=' . Notra_Policy::report_days();
+        $labels = self::cached_engine_labels($project_id);
+        $paths = array(
+            'prompts' => '/prompts',
+            'suggestions' => '/prompts/suggestions',
+            'scans' => '/scans?limit=1',
+            'overview' => '/visibility/overview' . $days,
+            'competitors' => '/competitors',
+            'share' => '/visibility/competitor-share' . $days,
+            'answers' => self::answers_path(null),
+        );
+        if ($labels === null) {
+            $paths['engines'] = '/engines';
+        }
+        $report = $api->geo_many($project_id, $paths);
+        if (is_wp_error($report['prompts'])) {
+            return $report['prompts'];
         }
 
-        $report = array(
-            'prompts' => $prompts,
-            'suggestions' => $api->geo('GET', $project_id, '/prompts/suggestions'),
-            'scans' => $api->geo('GET', $project_id, '/scans?limit=1'),
-            'overview' => $api->visibility_overview($project_id),
-            'competitors' => $api->geo('GET', $project_id, '/competitors'),
-            'share' => $api->geo('GET', $project_id, '/visibility/competitor-share?days=' . Notra_Policy::report_days()),
-            'engine_labels' => self::engine_labels($api, $project_id),
-        );
-        list($report['answers'], $report['answers_complete']) = self::latest_answers($api, $project_id);
+        $report['engine_labels'] = $labels !== null ? $labels : self::store_engine_labels($project_id, $report['engines']);
+        unset($report['engines']);
+        list($report['answers'], $report['answers_complete']) = self::latest_answers($api, $project_id, $report['answers']);
 
         $scan = is_wp_error($report['scans']) ? null : ($report['scans']['scans'][0] ?? null);
         if ($report['answers_complete'] && ($scan['status'] ?? null) !== 'running' && !array_filter($report, 'is_wp_error')) {
@@ -48,38 +55,51 @@ final class Notra_Visibility
 
     public static function engine_labels(Notra_Api $api, $project_id)
     {
-        $key = self::ENGINES_PREFIX . hash('sha256', $project_id);
-        $labels = get_transient($key);
-        if (is_array($labels)) {
-            return $labels;
-        }
-        $result = $api->geo('GET', $project_id, '/engines');
+        $labels = self::cached_engine_labels($project_id);
+        return $labels !== null ? $labels : self::store_engine_labels($project_id, $api->geo('GET', $project_id, '/engines'));
+    }
+
+    private static function cached_engine_labels($project_id)
+    {
+        $labels = get_transient(self::ENGINES_PREFIX . hash('sha256', $project_id));
+        return is_array($labels) ? $labels : null;
+    }
+
+    private static function store_engine_labels($project_id, $result)
+    {
         if (is_wp_error($result)) {
             return $result;
         }
         $labels = array_column($result['engines'], 'label', 'id');
-        set_transient($key, $labels, 12 * HOUR_IN_SECONDS);
+        set_transient(self::ENGINES_PREFIX . hash('sha256', $project_id), $labels, 12 * HOUR_IN_SECONDS);
         return $labels;
     }
 
-    private static function latest_answers(Notra_Api $api, $project_id)
+    private static function answers_path($cursor)
     {
-        $policy = Notra_Policy::prompt();
-        $path = '/visibility/prompt-results/summaries?limit=' . $policy['answerPageSize'];
-        $answers = array();
-        $cursor = null;
-        for ($page = 0; $page < $policy['answerPageLimit']; $page++) {
-            $result = $api->geo('GET', $project_id, $path . ($cursor !== null ? '&cursor=' . rawurlencode($cursor) : ''));
+        $path = '/visibility/prompt-results/summaries?limit=' . Notra_Policy::prompt()['answerPageSize'];
+        return $cursor !== null ? $path . '&cursor=' . rawurlencode((string) $cursor) : $path;
+    }
+
+    /**
+     * Follows the answer pages after $first, which was fetched with the rest of the report.
+     */
+    private static function latest_answers(Notra_Api $api, $project_id, $first)
+    {
+        if (is_wp_error($first)) {
+            return array($first, false);
+        }
+        $answers = $first['results'];
+        $cursor = $first['nextCursor'];
+        for ($page = 1; $cursor !== null && $page < Notra_Policy::prompt()['answerPageLimit']; $page++) {
+            $result = $api->geo('GET', $project_id, self::answers_path($cursor));
             if (is_wp_error($result)) {
-                return array($page === 0 ? $result : $answers, false);
+                return array($answers, false);
             }
             $answers = array_merge($answers, $result['results']);
             $cursor = $result['nextCursor'];
-            if ($cursor === null) {
-                return array($answers, true);
-            }
         }
-        return array($answers, false);
+        return array($answers, $cursor === null);
     }
 
     private static function suggestions_key($project_id)
