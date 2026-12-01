@@ -33,7 +33,7 @@ export function ViewsChart({ points }: ViewsChartProps) {
             x={index * width}
             y={CHART_HEIGHT - height}
           >
-            <title>{`${point.day}: ${formatNumber(point.views)} views`}</title>
+            <title>{`${point.day}: ${formatNumber(point.views)} ${point.views === 1 ? "view" : "views"}`}</title>
           </rect>
         );
       })}

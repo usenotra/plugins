@@ -29,7 +29,7 @@ function connectedNotice(result: ConnectProjectResult) {
 
 export function SetupTab({ config, hosts, organizationName, onChanged }: SetupTabProps) {
   const projects = useAppQuery(loadProjects);
-  const [projectId, setProjectId] = useState(config?.projectId ?? Geo.NEW_PROJECT);
+  const [projectId, setProjectId] = useState(config?.projectId ?? "");
   const { busy, run } = useAppAction();
   const allowed = useIsAllowedTo(...GEO_SETUP_METHODS);
 
@@ -72,6 +72,9 @@ export function SetupTab({ config, hosts, organizationName, onChanged }: SetupTa
             onChange={(event) => setProjectId(event.target.value)}
             value={projectId}
           >
+            <option disabled value="">
+              Choose a project…
+            </option>
             {projects.state.status === "success"
               ? projects.state.data.map((project) => (
                   <option key={project.id} value={project.id}>
@@ -85,7 +88,7 @@ export function SetupTab({ config, hosts, organizationName, onChanged }: SetupTa
         {projects.state.status === "error" ? <p className="error">{projects.state.message}</p> : null}
         <button
           className="framer-button-primary"
-          disabled={busy || !allowed}
+          disabled={busy || !allowed || !projectId}
           onClick={connect}
           title={allowed ? undefined : "Insufficient permissions"}
           type="button"

@@ -6,7 +6,13 @@ import type { Collection, Field } from "framer-plugin";
 import { Context, Effect, Layer, Option } from "effect";
 import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra";
 import { TRACKER_LOCATION } from "../constants/plugin";
-import { type FramerError, type NotConnected, ProjectNotFound, TrackingUnavailable } from "../errors";
+import {
+  type FramerError,
+  type MissingPermission,
+  type NotConnected,
+  ProjectNotFound,
+  TrackingUnavailable,
+} from "../errors";
 import type { ConnectProjectResult, GeoReport, WebAnalyticsReport } from "../types/geo";
 import type { ReadinessArticle, ReadinessCollectionOption, ReadinessReport } from "../types/readiness";
 import type { GeoConfig } from "../types/storage";
@@ -43,10 +49,10 @@ export class Geo extends Context.Service<
       projectId: string,
     ) => Effect.Effect<
       ConnectProjectResult,
-      FramerError | NotConnected | NotraApiError | ProjectNotFound | TrackingUnavailable
+      FramerError | MissingPermission | NotConnected | NotraApiError | ProjectNotFound | TrackingUnavailable
     >;
     readonly removeTracker: Effect.Effect<void, FramerError>;
-    readonly disconnect: Effect.Effect<void, FramerError>;
+    readonly disconnect: Effect.Effect<void, FramerError | MissingPermission>;
     readonly report: Effect.Effect<Option.Option<GeoReport>, FramerError | NotConnected | NotraApiError>;
     readonly analytics: Effect.Effect<Option.Option<WebAnalyticsReport>, FramerError | NotConnected | NotraApiError>;
     readonly readinessCollections: Effect.Effect<ReadonlyArray<ReadinessCollectionOption>, FramerError>;

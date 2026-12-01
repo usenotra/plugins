@@ -1,5 +1,12 @@
 import { describeNotraError, NotraApiError } from "@notra-plugins/core/errors";
-import { FramerError, NotConnected, ProjectNotFound, SyncError, TrackingUnavailable } from "../errors";
+import {
+  FramerError,
+  MissingPermission,
+  NotConnected,
+  ProjectNotFound,
+  SyncError,
+  TrackingUnavailable,
+} from "../errors";
 
 export function errorMessage(error: unknown) {
   if (error instanceof NotraApiError) {
@@ -13,6 +20,9 @@ export function errorMessage(error: unknown) {
   }
   if (error instanceof TrackingUnavailable) {
     return "Web analytics isn't turned on for this Notra workspace yet.";
+  }
+  if (error instanceof MissingPermission) {
+    return `You don't have permission to ${error.action} in this project. Ask a project editor to do it.`;
   }
   if (error instanceof SyncError) {
     return error.message;

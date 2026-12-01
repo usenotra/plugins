@@ -30,7 +30,7 @@ export const BACKGROUND_SYNC_METHODS = [
 export const GEO_SETUP_METHODS = ["setCustomCode", "setPluginData"] as const satisfies ProtectedMethod[];
 
 export const UI_SIZES = {
-  setup: { width: 280, height: 380 },
+  setup: { width: 280, height: 420 },
   mapping: { width: 360, height: 560 },
   geo: { width: 360, height: 600 },
 } as const;

@@ -1,6 +1,6 @@
 import { framer, type ManagedCollection, type ManagedCollectionFieldInput, useIsAllowedTo } from "framer-plugin";
 import { type FormEvent, useCallback, useMemo, useState } from "react";
-import { CONTENT_TYPES, NOTRA_FIELDS, SLUG_FIELD_IDS } from "../../constants/content";
+import { CONTENT_TYPES, DEFAULT_IGNORED_FIELD_IDS, NOTRA_FIELDS, SLUG_FIELD_IDS } from "../../constants/content";
 import { SYNC_METHODS } from "../../constants/plugin";
 import { useAppAction } from "../../hooks/use-app-action";
 import { importCollection } from "../../programs/import-collection";
@@ -20,7 +20,7 @@ const slugOptions = NOTRA_FIELDS.filter((field) => SLUG_FIELD_IDS.includes(field
 
 function initialIgnored(settings: CollectionSettings, existingFields: readonly ManagedCollectionFieldInput[]) {
   if (!settings.slugFieldId) {
-    return new Set<string>();
+    return new Set<string>(DEFAULT_IGNORED_FIELD_IDS);
   }
   const existingIds = new Set(existingFields.map((field) => field.id));
   return new Set(NOTRA_FIELDS.filter((field) => !existingIds.has(field.id)).map((field) => field.id));

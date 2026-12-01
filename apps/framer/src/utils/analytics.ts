@@ -18,3 +18,21 @@ export function countryName(code: string) {
 export function capitalize(value: string) {
   return value ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : value;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ISO_DAY_LENGTH = 10;
+
+interface DailyViews {
+  readonly day: string;
+  readonly views: number;
+}
+
+/** Returns one point per day for the last `days` days up to `end`, with zero views for days the API left out. */
+export function fillDailyViews(points: ReadonlyArray<DailyViews>, days: number, end: Date = new Date()): DailyViews[] {
+  const views = new Map(points.map((point) => [point.day.slice(0, ISO_DAY_LENGTH), point.views]));
+  const endDay = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
+  return Array.from({ length: days }, (_, index) => {
+    const day = new Date(endDay - (days - 1 - index) * DAY_MS).toISOString().slice(0, ISO_DAY_LENGTH);
+    return { day, views: views.get(day) ?? 0 };
+  });
+}

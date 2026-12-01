@@ -1,9 +1,10 @@
+import { NOTRA_REPORT_DAYS } from "@notra-plugins/core/policy";
 import { Effect, Option } from "effect";
 import { AI_SOURCE_GROUP, ANALYTICS_LIST_LIMIT, SOURCE_GROUP_LABELS } from "../../constants/analytics";
 import { useAppQuery } from "../../hooks/use-app-query";
 import { Geo } from "../../services/geo";
 import type { WebAnalyticsReport } from "../../types/geo";
-import { capitalize, countryName } from "../../utils/analytics";
+import { capitalize, countryName, fillDailyViews } from "../../utils/analytics";
 import { LoadingScreen } from "../shared/spinner";
 import { BreakdownList, type BreakdownRow } from "./breakdown-list";
 import { MetricTile } from "./metric-tile";
@@ -70,10 +71,10 @@ export function AnalyticsTab() {
           <MetricTile metric={{ label: "Visitors", value: totals.visitors, previous: totals.previousVisitors }} />
           <MetricTile metric={{ label: "Page views", value: totals.views, previous: totals.previousViews }} />
           <MetricTile
-            metric={{ label: "From AI assistants", value: totals.aiVisitors, previous: totals.previousAiVisitors }}
+            metric={{ label: "Visitors from AI", value: totals.aiVisitors, previous: totals.previousAiVisitors }}
           />
         </div>
-        <ViewsChart points={points} />
+        <ViewsChart points={fillDailyViews(points, NOTRA_REPORT_DAYS)} />
       </section>
 
       <BreakdownList

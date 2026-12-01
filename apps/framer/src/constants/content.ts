@@ -21,5 +21,8 @@ export const NOTRA_FIELDS: readonly ManagedCollectionFieldInput[] = [
   { id: "status", name: "Status", type: "string" },
 ];
 
+/** Framer already shows each item's slug, so a separate Slug field is opt-in. */
+export const DEFAULT_IGNORED_FIELD_IDS: readonly string[] = ["slug"];
+
 export const SLUG_FIELD_IDS: readonly string[] = ["slug", "title", "id"];
 export const MAX_ITEM_ID_LENGTH = 64;

@@ -1,7 +1,7 @@
 import { NotraClients, type NotraWorkspace } from "@notra-plugins/core/notra";
 import type { NotraApiError } from "@notra-plugins/core/errors";
 import { Context, Effect, Layer, Option } from "effect";
-import { NotConnected, type FramerError } from "../errors";
+import { NotConnected, type FramerError, type MissingPermission } from "../errors";
 import type { StoredCredentialsValue } from "../types/storage";
 import { PluginStorage } from "./plugin-storage";
 
@@ -19,8 +19,8 @@ export class Account extends Context.Service<
     readonly connect: (
       apiKey: string,
       organizationId: string | null,
-    ) => Effect.Effect<ConnectedAccount, FramerError | NotraApiError>;
-    readonly disconnect: Effect.Effect<void, FramerError>;
+    ) => Effect.Effect<ConnectedAccount, FramerError | MissingPermission | NotraApiError>;
+    readonly disconnect: Effect.Effect<void, FramerError | MissingPermission>;
   }
 >()("@notra-plugins/framer/services/Account") {
   static readonly layer = Layer.effect(

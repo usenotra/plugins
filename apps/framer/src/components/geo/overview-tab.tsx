@@ -48,7 +48,7 @@ export function OverviewTab() {
             <strong>{formatNumber(traffic.totals.cited)}</strong>
           </div>
           <div className="stat">
-            <span>Visits from assistants</span>
+            <span>AI referral requests</span>
             <strong>{formatNumber(traffic.totals.aiReferral)}</strong>
           </div>
         </div>

@@ -298,6 +298,11 @@ input[type="text"]:disabled,
   border-bottom: 1px solid var(--framer-color-divider);
 }
 
+.panel th + th,
+.panel td + td {
+  padding-left: 8px;
+}
+
 .panel th {
   font-weight: 500;
   color: var(--framer-color-text-tertiary);

@@ -1,7 +1,7 @@
 import type { ManagedCollection } from "framer-plugin";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { COLLECTION_KEYS, PROJECT_KEYS } from "../constants/plugin";
-import type { FramerError } from "../errors";
+import type { FramerError, MissingPermission } from "../errors";
 import { StoredCredentialsJson, StoredGeoConfigJson } from "../schemas/storage";
 import type { CollectionSettings, GeoConfig, StoredCredentialsValue } from "../types/storage";
 import { FramerApi, framerCall } from "./framer-api";
@@ -15,11 +15,13 @@ export class PluginStorage extends Context.Service<
   PluginStorage,
   {
     readonly getCredentials: Effect.Effect<Option.Option<StoredCredentialsValue>, FramerError>;
-    readonly saveCredentials: (credentials: StoredCredentialsValue) => Effect.Effect<void, FramerError>;
-    readonly clearCredentials: Effect.Effect<void, FramerError>;
+    readonly saveCredentials: (
+      credentials: StoredCredentialsValue,
+    ) => Effect.Effect<void, FramerError | MissingPermission>;
+    readonly clearCredentials: Effect.Effect<void, FramerError | MissingPermission>;
     readonly getGeoConfig: Effect.Effect<Option.Option<GeoConfig>, FramerError>;
-    readonly saveGeoConfig: (config: GeoConfig) => Effect.Effect<void, FramerError>;
-    readonly clearGeoConfig: Effect.Effect<void, FramerError>;
+    readonly saveGeoConfig: (config: GeoConfig) => Effect.Effect<void, FramerError | MissingPermission>;
+    readonly clearGeoConfig: Effect.Effect<void, FramerError | MissingPermission>;
     readonly credentialsForCollection: (
       collection: ManagedCollection,
     ) => Effect.Effect<Option.Option<StoredCredentialsValue>, FramerError>;
