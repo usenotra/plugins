@@ -1,39 +1,20 @@
-client_id = ""
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "1e32ce50f281c67ea378957b1859f73c"
 name = "Notra"
-application_url = "https://shopify.usenotra.com"
+application_url = "https://example.com"
 embedded = true
 
-[build]
-automatically_update_urls_on_dev = true
-include_config_on_deploy = true
+[webhooks]
+api_version = "2027-01"
 
 [access_scopes]
-scopes = "read_products,read_content,read_orders,read_legal_policies,write_app_proxy"
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_content,read_legal_policies,read_orders,read_products,write_app_proxy"
 
 [auth]
-redirect_urls = ["https://shopify.usenotra.com/auth/callback"]
+redirect_urls = [ "https://example.com/api/auth" ]
 
-[app_proxy]
-url = "/proxy"
-subpath = "notra"
-prefix = "apps"
-
-[webhooks]
-api_version = "2026-10"
-
-[[webhooks.subscriptions]]
-uri = "/webhooks/app/uninstalled"
-topics = ["app/uninstalled"]
-
-[[webhooks.subscriptions]]
-uri = "/webhooks/app/scopes_update"
-topics = ["app/scopes_update"]
-
-[[webhooks.subscriptions]]
-uri = "/webhooks/orders/create"
-topics = ["orders/create"]
-
-[[webhooks.subscriptions]]
-uri = "/webhooks/compliance"
-compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
-
+[build]
+include_config_on_deploy = true
+automatically_update_urls_on_dev = true
