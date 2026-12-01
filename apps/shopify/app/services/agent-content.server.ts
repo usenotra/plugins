@@ -1,13 +1,14 @@
 import { htmlToMarkdown } from "@notra-plugins/core/html-text";
-import { buildLlmsTxt } from "@notra-plugins/core/llms";
+import { buildLlmsTxt, markdownLabel } from "@notra-plugins/core/llms";
 import { GeoIngest } from "@notra-plugins/core/notra-ingest";
 import type { GeoRequestPayload } from "@notra-plugins/core/types/notra";
-import { DateTime, Effect } from "effect";
+import type { Shop } from "@prisma/client";
+import { Clock, DateTime, Effect } from "effect";
 import { APP_PROXY_PREFIX } from "../constants/notra";
-import { LLMS_ARTICLE_LIMIT, LLMS_PRODUCT_LIMIT } from "../constants/shopify";
+import { LLMS_ARTICLE_LIMIT, LLMS_CACHE_MS, LLMS_PRODUCT_LIMIT } from "../constants/shopify";
+import type { RenderedMarkdown } from "../types/http";
+import { isAgentCatalogProduct, productPageUrl } from "../utils/product";
 import { Crypto } from "./crypto.server";
-import { getShop } from "./shop.server";
-import { isPublishedOnline, productPageUrl } from "../utils/product";
 import { getProductByHandle, getShopInfo, getStoreIndex, listArticles, listProducts } from "./shopify-admin.server";
 
 export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
@@ -17,7 +18,7 @@ export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
   );
   const base = info.shop.primaryDomain.url;
 
-  return buildLlmsTxt({
+  const markdown = buildLlmsTxt({
     title: info.shop.name,
     summary: info.shop.description,
     details: `Every product below links to a Markdown version with price, brand and the full description.`,
@@ -32,7 +33,7 @@ export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
       },
       {
         title: "Products",
-        links: products.filter(isPublishedOnline).map((product) => ({
+        links: products.filter(isAgentCatalogProduct).map((product) => ({
           title: product.title,
           url: `${base}${APP_PROXY_PREFIX}/products/${product.handle}.md`,
           description: `${product.priceRangeV2.minVariantPrice.amount} ${product.priceRangeV2.minVariantPrice.currencyCode}. ${htmlToMarkdown(product.descriptionHtml)}`,
@@ -62,11 +63,29 @@ export const renderLlmsTxt = Effect.fn("AgentContent.llmsTxt")(function* () {
       },
     ],
   });
+  return { markdown, host: info.shop.primaryDomain.host };
+});
+
+/**
+ * llms.txt needs several Admin API queries, so each app instance keeps the rendered catalog for a few minutes,
+ * the same window browsers and CDNs may cache it for. Agents get their journey links added per request.
+ */
+const llmsTxtCache = new Map<string, { value: RenderedMarkdown; expiresAt: number }>();
+
+export const cachedLlmsTxt = Effect.fn("AgentContent.cachedLlmsTxt")(function* (shop: string) {
+  const now = yield* Clock.currentTimeMillis;
+  const hit = llmsTxtCache.get(shop);
+  if (hit && hit.expiresAt > now) {
+    return hit.value;
+  }
+  const value = yield* renderLlmsTxt();
+  llmsTxtCache.set(shop, { value, expiresAt: now + LLMS_CACHE_MS });
+  return value;
 });
 
 export const renderProductMarkdown = Effect.fn("AgentContent.productMarkdown")(function* (handle: string) {
   const [info, product] = yield* Effect.all([getShopInfo, getProductByHandle(handle)], { concurrency: 2 });
-  if (!product || !isPublishedOnline(product)) {
+  if (!product || !isAgentCatalogProduct(product)) {
     return null;
   }
   const price = product.priceRangeV2.minVariantPrice;
@@ -74,20 +93,22 @@ export const renderProductMarkdown = Effect.fn("AgentContent.productMarkdown")(f
     `- Price: from ${price.amount} ${price.currencyCode}`,
     product.vendor ? `- Brand: ${product.vendor}` : null,
     product.productType ? `- Category: ${product.productType}` : null,
-    `- Product page: ${productPageUrl(product, info.shop.primaryDomain.url)}`,
-    `- Store: ${info.shop.name} (${info.shop.primaryDomain.url})`,
+    `- Product page: [${markdownLabel(product.title)}](${productPageUrl(product, info.shop.primaryDomain.url)})`,
+    `- Store: [${markdownLabel(info.shop.name)}](${info.shop.primaryDomain.url})`,
   ].filter(Boolean);
 
-  return `# ${product.title}\n\n${facts.join("\n")}\n\n${htmlToMarkdown(product.descriptionHtml)}\n`;
+  return {
+    markdown: `# ${product.title}\n\n${facts.join("\n")}\n\n${htmlToMarkdown(product.descriptionHtml)}\n`,
+    host: info.shop.primaryDomain.host,
+  };
 });
 
 export const trackAgentRequest = Effect.fn("AgentContent.track")(function* (
-  shop: string,
+  record: Shop | null,
   request: Request,
   storefrontPath: string,
   status: number,
 ) {
-  const record = yield* getShop(shop);
   if (!record?.trackingToken) {
     return;
   }
@@ -100,7 +121,7 @@ export const trackAgentRequest = Effect.fn("AgentContent.track")(function* (
   const payload: GeoRequestPayload = {
     timestamp: DateTime.formatIso(now),
     method: request.method,
-    url: `https://${record.primaryHost ?? shop}${storefrontPath}`,
+    url: `https://${record.primaryHost ?? record.shop}${storefrontPath}`,
     ip: header("x-forwarded-for")?.split(",")[0]?.trim(),
     userAgent: header("user-agent"),
     referer: header("referer"),

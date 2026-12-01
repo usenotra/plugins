@@ -1,7 +1,3 @@
-import { NOTRA_DASHBOARD_URL } from "@notra-plugins/core/notra";
-
-export const NOTRA_APP_URL = process.env.NOTRA_DASHBOARD_URL || NOTRA_DASHBOARD_URL;
-export const NOTRA_INGEST_COLLECT_URL = `${process.env.NOTRA_INGEST_URL || "https://ingest.usenotra.com"}/api/collect`;
 export const NOTRA_USER_AGENT = "notra-shopify/0.1.0";
 
 export const APP_METAFIELD_NAMESPACE = "notra";

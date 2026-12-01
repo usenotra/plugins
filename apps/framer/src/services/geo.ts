@@ -1,5 +1,6 @@
 import type { NotraApiError } from "@notra-plugins/core/errors";
 import type { NotraProject } from "@notra-plugins/core/types/notra";
+import { NOTRA_REPORT_DAYS } from "@notra-plugins/core/policy";
 import { notraScriptTag } from "@usenotra/sdk/script";
 import type { Collection, Field } from "framer-plugin";
 import { Context, Effect, Layer, Option } from "effect";
@@ -69,7 +70,7 @@ export class Geo extends Context.Service<
       );
 
       const listProjects = account.require.pipe(
-        Effect.flatMap(({ workspace }) => workspace.listProjects),
+        Effect.flatMap(({ workspace }) => workspace.geo("listProjects")),
         Effect.map((result) => result.projects),
       );
 
@@ -77,8 +78,8 @@ export class Geo extends Context.Service<
         const { workspace } = yield* account.require;
         const project =
           projectId === NEW_PROJECT
-            ? (yield* workspace.createProject((yield* framer.getProjectInfo).name)).project
-            : (yield* workspace.listProjects).projects.find((candidate) => candidate.id === projectId);
+            ? (yield* workspace.geo("createProject", { body: { name: (yield* framer.getProjectInfo).name } })).project
+            : (yield* workspace.geo("listProjects")).projects.find((candidate) => candidate.id === projectId);
         if (!project) {
           return yield* new ProjectNotFound({ projectId });
         }
@@ -86,7 +87,7 @@ export class Geo extends Context.Service<
         const hosts = yield* siteHosts;
         const domains = hosts.length > 0 ? yield* workspace.addTrackedDomains(project.id, hosts) : null;
 
-        const setup = yield* workspace.getIngestSetup(project.id);
+        const setup = yield* workspace.geo("getGeoIngestSetup", { projectId: project.id });
         if (!(setup.webKey && setup.webScript)) {
           return yield* new TrackingUnavailable();
         }
@@ -118,10 +119,15 @@ export class Geo extends Context.Service<
         }
         const { workspace } = yield* account.require;
         const { projectId, hosts } = config.value;
+        const host = hosts[0];
         const result = yield* Effect.all(
           {
-            traffic: workspace.getTrafficOverview(projectId, hosts[0] ?? null),
-            visibility: workspace.getVisibilityOverview(projectId),
+            traffic: workspace.geo("getGeoTrafficOverview", {
+              projectId,
+              days: NOTRA_REPORT_DAYS,
+              ...(host ? { host } : {}),
+            }),
+            visibility: workspace.geo("getGeoVisibilityOverview", { projectId, days: NOTRA_REPORT_DAYS }),
           },
           { concurrency: 2 },
         );
@@ -135,11 +141,11 @@ export class Geo extends Context.Service<
         }
         const { workspace } = yield* account.require;
         const { projectId, hosts } = config.value;
-        const host = hosts[0] ?? null;
+        const params = { projectId, days: NOTRA_REPORT_DAYS, ...(hosts[0] ? { host: hosts[0] } : {}) };
         const result = yield* Effect.all(
           {
-            summary: workspace.getWebAnalytics(projectId, host),
-            breakdowns: workspace.getWebAnalyticsBreakdowns(projectId, host),
+            summary: workspace.geo("getGeoWebAnalytics", params),
+            breakdowns: workspace.geo("getGeoWebAnalyticsBreakdowns", params),
           },
           { concurrency: 2 },
         );

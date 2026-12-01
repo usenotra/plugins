@@ -28,12 +28,16 @@ require_once NOTRA_WC_DIR . 'includes/class-notra-options.php';
 require_once NOTRA_WC_DIR . 'includes/class-notra-agents.php';
 require_once NOTRA_WC_DIR . 'includes/class-notra-robots.php';
 require_once NOTRA_WC_DIR . 'includes/class-notra-html.php';
+require_once NOTRA_WC_DIR . 'includes/class-notra-policy.php';
 require_once NOTRA_WC_DIR . 'includes/class-notra-api.php';
+require_once NOTRA_WC_DIR . 'includes/class-notra-journey.php';
 require_once NOTRA_WC_DIR . 'includes/class-notra-tracker.php';
 require_once NOTRA_WC_DIR . 'includes/class-notra-llms.php';
 require_once NOTRA_WC_DIR . 'includes/class-notra-crawl.php';
 require_once NOTRA_WC_DIR . 'includes/class-notra-readiness.php';
 require_once NOTRA_WC_DIR . 'includes/class-notra-attribution.php';
+require_once NOTRA_WC_DIR . 'includes/class-notra-visibility.php';
+require_once NOTRA_WC_DIR . 'includes/class-notra-visibility-admin.php';
 require_once NOTRA_WC_DIR . 'includes/class-notra-admin.php';
 require_once NOTRA_WC_DIR . 'includes/class-notra-plugin.php';
 

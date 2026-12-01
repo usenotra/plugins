@@ -32,6 +32,9 @@ export const ProductNode = Schema.Struct({
   descriptionHtml: Schema.String,
   productType: Schema.String,
   vendor: Schema.String,
+  // A plain string, so a status Shopify adds later doesn't fail every scan.
+  status: Schema.String,
+  isGiftCard: Schema.Boolean,
   onlineStoreUrl: Schema.NullOr(Schema.String),
   publishedAt: Schema.NullOr(Schema.String),
   seo: Schema.Struct({ title: Schema.NullOr(Schema.String), description: Schema.NullOr(Schema.String) }),

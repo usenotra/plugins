@@ -7,8 +7,7 @@ const parsed = Schema.decodeUnknownSync(AiAgentData)(data);
 export const AI_AGENTS = parsed.agents;
 export const AI_REFERRERS = parsed.referrers;
 
-export const CRAWL_BLOCK_STATUSES: ReadonlyArray<number> = [401, 403, 406, 429, 451, 503];
-export const CRAWL_CHALLENGE_MARKERS: ReadonlyArray<string> = ["cf-chl-", "Just a moment...", "Attention Required!"];
+export { CRAWL_BLOCK_STATUSES, CRAWL_CHALLENGE_MARKERS } from "./policy";
 export const CRAWL_FETCH_TIMEOUT = "10 seconds";
 export const CRAWL_CONCURRENCY = 6;
 export const BROWSER_USER_AGENT =

@@ -55,7 +55,7 @@ export class Account extends Context.Service<
           apiKey: trimmedKey,
           organizationId: trimmedOrganization ?? undefined,
         });
-        const { organization } = yield* workspace.listProjects;
+        const { organization } = yield* workspace.geo("listProjects");
         const credentials = {
           apiKey: trimmedKey,
           organizationId: trimmedOrganization ?? organization.id,

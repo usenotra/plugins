@@ -8,6 +8,7 @@ import { attributionSummary, backfillOrders } from "../services/attribution.serv
 import { authenticate } from "../shopify.server";
 import { errorMessage } from "../utils/error-message";
 import { formatDate, formatMoney } from "../utils/format";
+import { plural } from "../utils/plural";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -43,7 +44,7 @@ export default function Revenue() {
       {fetcher.data?.error ? <s-banner tone="critical">{fetcher.data.error}</s-banner> : null}
       {fetcher.data?.backfill ? (
         <s-banner tone="success">
-          {`Checked ${fetcher.data.backfill.scanned} orders and found ${fetcher.data.backfill.attributed} from AI assistants.`}
+          {`Checked ${plural(fetcher.data.backfill.scanned, "order", "orders")} and found ${fetcher.data.backfill.attributed} from AI assistants.`}
         </s-banner>
       ) : null}
 

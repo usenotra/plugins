@@ -236,7 +236,7 @@ export class CrawlChecker extends Context.Service<
               : llmsPage.status === 200
                 ? "llms.txt doesn't return Markdown."
                 : `llms.txt answered HTTP ${llmsPage.status ?? "error"}.`,
-            fix: "Publish an llms.txt that points agents to your best pages. Notra can generate it for you.",
+            fix: "Publish an llms.txt that points agents to your best pages.",
             weight: 2,
           },
           {

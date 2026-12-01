@@ -136,11 +136,27 @@ curl -s -o /dev/null -A "Mozilla/5.0 (Macintosh) Chrome/142.0.0.0 Safari/537.36"
 curl -s -o /dev/null -A "Mozilla/5.0 (Macintosh) Chrome/142.0.0.0 Safari/537.36" $STORE/
 ```
 
-Expected in Notra's AI traffic log within a minute: GPTBot on `/`, Claude-User on `/llms.txt`, one ChatGPT referral, and nothing for the plain browser request. Then check the Overview tab shows the totals.
+Expected in Notra's AI traffic log within a minute: GPTBot on `/`, Claude-User on `/llms.txt`, one ChatGPT referral, and nothing for the plain browser request. A Chrome user agent without the `Sec-CH-UA` and `Sec-Fetch-Mode` headers a real Chrome sends is stored as a browser-imitating agent, which Notra hides in the dashboard. Browsers only send those headers over HTTPS, so on a plain-HTTP store the plugin leaves them out and such requests count as human. Then check the Overview tab shows the totals.
+
+Also check:
+
+- The `llms.txt` and product Markdown served to Claude-User have `?ntr=` on every Markdown link to the store and `Cache-Control: private, no-store`. Images, code and links to other sites stay unchanged. A browser that opens one of those links shows up in the same journey under **Journeys** in Notra. A browser user agent gets the untagged, cacheable file.
+- `curl -A "Mozilla/5.0 (compatible; OAI-SearchBot/1.0)" $STORE/wp-json/wc/store/v1/products` is logged. Store API requests from browsers are not.
+- `/wp-sitemap.xml` and `/robots.txt` fetched by a crawler are logged.
+
+Cloudflare's bot protection answers spoofed AI crawler user agents with 403 before they reach WordPress, and quick tunnels from `cloudflared` do the same. Send those requests to the origin with a `Host` header instead.
 
 Test this on two kinds of hosting. With PHP-FPM, the plugin sends every request after the response is flushed. Without `fastcgi_finish_request` (Apache mod_php, some Playground setups) it only sends requests that look like bots or come from AI referrers, and doesn't wait for the answer. In both cases page load times shouldn't change.
 
 **Disconnect** should remove the script tag and stop tracking.
+
+### AI visibility
+
+1. With no prompts, the tab shows "No scans yet" and the add form. Add two prompts on separate lines and one that is already tracked: the notice says how many were added and skipped. A line shorter than 8 characters is rejected before anything is sent.
+2. **Pause** a prompt: it shows "Paused" and the button turns into **Resume**. **Remove** asks for confirmation.
+3. **Run scan now** starts a scan and the tab shows it as running. The tab reloads every 15 seconds until the scan ends, then shows **Run scan now** again. A second start while one runs shows "A scan is already running". After it finishes, each prompt shows a badge per assistant, such as "ChatGPT: #2, linked", and the assistant table fills in.
+4. Add a competitor as `https://www.example.com/en`: the website column shows `example.com`. **Find competitors for me** lists suggestions for the store's domain with **Track** buttons, or an error for a domain Notra can't analyze.
+5. Prompt suggestions from Search Console show under the prompts with **Track** and **Dismiss** once the project has some.
 
 ## 3. Shopify
 
@@ -203,6 +219,8 @@ curl -s -A "Mozilla/5.0 (Macintosh) Chrome/142.0.0.0 Safari/537.36" -e "https://
 The app proxy forwards the visitor's `User-Agent`, `Referer` and `Accept` headers and puts the client IP first in `X-Forwarded-For`. It replaces `Accept-Language` with the store locale. Notra counts any fetch of `llms.txt` or a `.md` file as a Markdown-fetching agent.
 
 6. Overview: AI traffic and visibility cards should load. With a key that has no GEO plan, you should see the plan message instead of an error page.
+7. Agent requests to `llms.txt` and product Markdown on the app proxy get `?ntr=` links and `Cache-Control: private, no-store`, like on WooCommerce.
+8. **AI visibility** page: run the steps of the WooCommerce AI visibility tab. **Run scan now** sits in the page header and the page refreshes its data every 15 seconds while a scan runs. Pause, Resume and Remove are in each prompt's **…** menu, and Remove doesn't ask for confirmation. Suggested competitors stay listed while you track them one by one, until the page reloads.
 
 ### Webhooks and uninstall
 

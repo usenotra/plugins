@@ -41,7 +41,7 @@ export class CmsSync extends Context.Service<
           if (page > NOTRA_MAX_PAGES) {
             return yield* new SyncError({ message: `Notra returned more than ${NOTRA_MAX_PAGES} pages of posts.` });
           }
-          const result: NotraPostList = yield* workspace.listPosts({
+          const result: NotraPostList = yield* workspace.content("listPosts", {
             contentType,
             status: allowDrafts ? ALL_STATUSES : PUBLISHED_STATUSES,
             limit: NOTRA_PAGE_LIMIT,

@@ -1,6 +1,6 @@
 import { NotraClients } from "@notra-plugins/core/notra";
 import { Effect } from "effect";
-import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra";
+import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra-env.server";
 import { ProjectNotFound, ShopNotConnected } from "../errors";
 import { Crypto } from "./crypto.server";
 import { Database } from "./database.server";
@@ -43,8 +43,9 @@ export const saveApiKey = Effect.fn("Shop.saveApiKey")(function* (
   const clients = yield* NotraClients;
   const crypto = yield* Crypto;
   const db = yield* Database;
-  const { organization } = yield* clients.forCredentials({ apiKey, organizationId: organizationId ?? undefined })
-    .listProjects;
+  const { organization } = yield* clients
+    .forCredentials({ apiKey, organizationId: organizationId ?? undefined })
+    .geo("listProjects");
   const data = {
     ...CLEARED_CONNECTION,
     notraApiKey: yield* crypto.encrypt(apiKey),
@@ -64,15 +65,15 @@ export const selectProject = Effect.fn("Shop.selectProject")(function* (shop: st
   const info = yield* getShopInfo;
 
   const project = projectId
-    ? (yield* workspace.listProjects).projects.find((candidate) => candidate.id === projectId)
-    : (yield* workspace.createProject(info.shop.name)).project;
+    ? (yield* workspace.geo("listProjects")).projects.find((candidate) => candidate.id === projectId)
+    : (yield* workspace.geo("createProject", { body: { name: info.shop.name } })).project;
   if (!project) {
     return yield* new ProjectNotFound({ projectId: projectId ?? "new" });
   }
 
   const hosts = [...new Set([info.shop.primaryDomain.host, info.shop.myshopifyDomain])];
   const domains = yield* workspace.addTrackedDomains(project.id, hosts);
-  const ingest = yield* workspace.issueIngestToken(project.id);
+  const ingest = yield* workspace.geo("issueGeoIngestToken", { projectId: project.id });
 
   if (ingest.webKey && ingest.webScript) {
     yield* setTrackerMetafield(info.currentAppInstallation.id, {

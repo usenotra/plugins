@@ -1,9 +1,10 @@
+import { NOTRA_REPORT_DAYS } from "@notra-plugins/core/policy";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { Effect } from "effect";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { ScoreBadge } from "../components/score-badge";
-import { NOTRA_APP_URL } from "../constants/notra";
+import { NOTRA_APP_URL } from "../constants/notra-env.server";
 import { ATTRIBUTION_SUMMARY_DAYS } from "../constants/shopify";
 import { runApp } from "../runtime.server";
 import { attributionSummary } from "../services/attribution.server";
@@ -12,7 +13,9 @@ import { getShop, workspaceForShop } from "../services/shop.server";
 import { authenticate } from "../shopify.server";
 import { errorMessage } from "../utils/error-message";
 import { formatMoney, formatNumber, formatPercent } from "../utils/format";
+import { plural } from "../utils/plural";
 import { themeEditorUrl } from "../utils/theme-editor";
+import { engineLabels } from "../utils/visibility";
 
 const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string) {
   const { record, workspace } = yield* workspaceForShop(shop);
@@ -20,14 +23,34 @@ const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string) {
   if (!projectId) {
     return null;
   }
-  return yield* Effect.all(
+  const days = NOTRA_REPORT_DAYS;
+  const trafficParams = { projectId, days, ...(record.primaryHost ? { host: record.primaryHost } : {}) };
+  const { traffic, aiVisitors, visibility, engines } = yield* Effect.all(
     {
-      traffic: workspace.getTrafficOverview(projectId, record.primaryHost),
-      visibility: workspace.getVisibilityOverview(projectId),
-      error: Effect.succeed(null),
+      traffic: workspace.geo("getGeoTrafficOverview", trafficParams),
+      // Shopify has no server logs, so visits from assistants only reach Notra through notra.js.
+      aiVisitors: workspace.geo("getGeoWebAnalytics", trafficParams).pipe(
+        Effect.map((web) => web.totals.aiVisitors),
+        Effect.orElseSucceed(() => null),
+      ),
+      visibility: workspace.geo("getGeoVisibilityOverview", { projectId, days }),
+      engines: workspace.geo("listGeoEngines", { projectId }).pipe(
+        Effect.map((result) => result.engines),
+        Effect.orElseSucceed(() => []),
+      ),
     },
-    { concurrency: 2 },
+    { concurrency: "unbounded" },
   );
+  const label = engineLabels(engines);
+  return {
+    traffic,
+    aiVisitors,
+    visibility: {
+      ...visibility,
+      engines: visibility.engines.map((engine) => ({ ...engine, label: label(engine.engine) })),
+    },
+    error: null,
+  };
 });
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -43,7 +66,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         revenue: attributionSummary(shop, ATTRIBUTION_SUMMARY_DAYS),
         notra: loadNotra(shop).pipe(
           Effect.catchTag("ShopNotConnected", () => Effect.succeed(null)),
-          Effect.catch((error) => Effect.succeed({ traffic: null, visibility: null, error: errorMessage(error) })),
+          Effect.catch((error) =>
+            Effect.succeed({
+              traffic: null,
+              aiVisitors: null,
+              visibility: null,
+              error: errorMessage(error),
+            }),
+          ),
         ),
       },
       { concurrency: "unbounded" },
@@ -54,6 +84,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     connected: Boolean(data.record?.projectId),
     projectName: data.record?.projectName ?? null,
     editorUrl: themeEditorUrl(shop, process.env.SHOPIFY_API_KEY ?? ""),
+    dashboardUrl: NOTRA_APP_URL,
     scores: {
       crawl: data.crawl?.score ?? null,
       products: data.products?.score ?? null,
@@ -130,8 +161,8 @@ export default function Overview() {
                 <s-heading>{formatNumber(traffic.totals.cited)}</s-heading>
               </s-box>
               <s-box padding="base" border="base" borderRadius="base">
-                <s-text color="subdued">Visits from assistants</s-text>
-                <s-heading>{formatNumber(traffic.totals.aiReferral)}</s-heading>
+                <s-text color="subdued">Visitors from assistants</s-text>
+                <s-heading>{formatNumber(data.notra?.aiVisitors ?? traffic.totals.aiReferral)}</s-heading>
               </s-box>
             </s-grid>
             {traffic.sources.length > 0 ? (
@@ -159,21 +190,21 @@ export default function Overview() {
       ) : null}
 
       {visibility && visibility.engines.length > 0 ? (
-        <s-section heading="AI visibility, last 30 days">
+        <s-section heading={`AI visibility, last ${NOTRA_REPORT_DAYS} days`}>
           <s-table>
             <s-table-header-row>
-              <s-table-header listSlot="primary">Engine</s-table-header>
-              <s-table-header format="numeric">Mentioned</s-table-header>
-              <s-table-header format="numeric">Cited your site</s-table-header>
-              <s-table-header format="numeric">Avg. position</s-table-header>
+              <s-table-header listSlot="primary">Assistant</s-table-header>
+              <s-table-header format="numeric">Mentioned you</s-table-header>
+              <s-table-header format="numeric">Linked to your site</s-table-header>
+              <s-table-header format="numeric">Average rank</s-table-header>
             </s-table-header-row>
             <s-table-body>
               {visibility.engines.map((engine) => (
                 <s-table-row key={engine.engine}>
-                  <s-table-cell>{engine.engine}</s-table-cell>
+                  <s-table-cell>{engine.label}</s-table-cell>
                   <s-table-cell>{formatPercent(engine.mentionRate)}</s-table-cell>
                   <s-table-cell>{formatNumber(engine.citations)}</s-table-cell>
-                  <s-table-cell>{engine.avgPosition === null ? "-" : engine.avgPosition.toFixed(1)}</s-table-cell>
+                  <s-table-cell>{engine.avgPosition === null ? "-" : `#${engine.avgPosition}`}</s-table-cell>
                 </s-table-row>
               ))}
             </s-table-body>
@@ -190,7 +221,7 @@ export default function Overview() {
           <s-stack direction="inline" gap="large">
             {data.revenue.sources.slice(0, 4).map((row) => (
               <s-box key={`${row.source}-${row.currency}`} padding="base" border="base" borderRadius="base">
-                <s-text color="subdued">{`${row.source}, ${row.orders} orders`}</s-text>
+                <s-text color="subdued">{`${row.source}, ${plural(row.orders, "order", "orders")}`}</s-text>
                 <s-heading>{formatMoney(row.revenue, row.currency)}</s-heading>
               </s-box>
             ))}
@@ -200,24 +231,37 @@ export default function Overview() {
 
       <s-section slot="aside" heading="Setup">
         <s-stack direction="block" gap="base">
-          <s-unordered-list>
-            <s-list-item>{data.connected ? `Tracking ${data.projectName}` : "Connect a Notra project"}</s-list-item>
-            <s-list-item>
-              <s-link href={data.editorUrl} target="_top">
-                Turn on the Notra app embed
-              </s-link>
-            </s-list-item>
-          </s-unordered-list>
-          <s-button href="/app/settings">Settings</s-button>
+          <s-stack direction="inline" gap="small-200" alignItems="center">
+            <s-icon
+              type={data.connected ? "check-circle-filled" : "circle"}
+              tone={data.connected ? "success" : "neutral"}
+            />
+            <s-text>{data.connected ? `Tracking ${data.projectName}` : "Connect a Notra project"}</s-text>
+          </s-stack>
+          <s-stack direction="inline" gap="small-200" alignItems="center">
+            <s-icon type="circle" tone="neutral" />
+            <s-link href={data.editorUrl} target="_top">
+              Turn on the Notra app embed
+            </s-link>
+          </s-stack>
+          <s-stack direction="inline">
+            <s-button href="/app/settings">Settings</s-button>
+          </s-stack>
         </s-stack>
       </s-section>
 
       {data.connected ? (
-        <s-section slot="aside" heading="Go deeper">
-          <s-paragraph>Prompts, competitors, citations and content briefs live in the Notra dashboard.</s-paragraph>
-          <s-button href={NOTRA_APP_URL} target="_blank">
-            Open Notra
-          </s-button>
+        <s-section slot="aside" heading="AI visibility">
+          <s-stack direction="block" gap="base">
+            <s-paragraph>
+              Choose the questions Notra asks AI assistants, track competitors and run scans. Full answers and content
+              briefs live in Notra.
+            </s-paragraph>
+            <s-button href="/app/visibility">Manage prompts</s-button>
+            <s-link href={data.dashboardUrl} target="_blank">
+              Open Notra
+            </s-link>
+          </s-stack>
         </s-section>
       ) : null}
     </s-page>
