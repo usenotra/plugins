@@ -1,11 +1,13 @@
 import { NotraClients } from "@notra-ecommerce/core/notra";
 import { createPkce, NotraOAuth } from "@notra-ecommerce/core/notra-oauth";
 import { NotraOAuthError } from "@notra-ecommerce/core/errors";
+import { randomBytes } from "node:crypto";
 import { Clock, Config, Effect, Schema } from "effect";
 import {
   NOTRA_OAUTH_CALLBACK_PATH,
   NOTRA_OAUTH_CLIENT_NAME,
   NOTRA_OAUTH_EXPIRY_MARGIN_MS,
+  NOTRA_OAUTH_NONCE_BYTES,
   NOTRA_OAUTH_STATE_TTL_MS,
 } from "../constants/notra";
 import { ShopNotConnected } from "../errors";
@@ -29,22 +31,20 @@ const redirectUri = Config.String("SHOPIFY_APP_URL").pipe(
 const oauthClient = Effect.fn("NotraAuth.client")(function* () {
   const uri = yield* redirectUri;
   const db = yield* Database;
-  const existing = yield* db.use("notraOAuthClient.findUnique", (client) =>
+  const find = db.use("notraOAuthClient.findUnique", (client) =>
     client.notraOAuthClient.findUnique({ where: { redirectUri: uri } }),
   );
+  const existing = yield* find;
   if (existing) {
     return { clientId: existing.clientId, redirectUri: uri };
   }
   const oauth = yield* NotraOAuth;
   const clientId = yield* oauth.registerClient({ clientName: NOTRA_OAUTH_CLIENT_NAME, redirectUri: uri });
-  yield* db.use("notraOAuthClient.upsert", (client) =>
-    client.notraOAuthClient.upsert({
-      where: { redirectUri: uri },
-      create: { redirectUri: uri, clientId },
-      update: { clientId },
-    }),
+  yield* db.use("notraOAuthClient.createMany", (client) =>
+    client.notraOAuthClient.createMany({ data: [{ redirectUri: uri, clientId }], skipDuplicates: true }),
   );
-  return { clientId, redirectUri: uri };
+  const stored = yield* find;
+  return { clientId: stored?.clientId ?? clientId, redirectUri: uri };
 });
 
 const encryptTokens = Effect.fn("NotraAuth.encryptTokens")(function* (tokens: NotraOAuthTokens) {
@@ -56,19 +56,25 @@ const encryptTokens = Effect.fn("NotraAuth.encryptTokens")(function* (tokens: No
   };
 });
 
-export const notraAuthorizeUrl = Effect.fn("NotraAuth.authorizeUrl")(function* (shop: string) {
+/** Starts a Notra sign-in for a shop and returns the authorization URL with the nonce the browser must keep. */
+export const startNotraOAuth = Effect.fn("NotraAuth.start")(function* (shop: string) {
   const { clientId, redirectUri: uri } = yield* oauthClient();
   const crypto = yield* Crypto;
   const oauth = yield* NotraOAuth;
   const pkce = yield* createPkce();
+  const nonce = randomBytes(NOTRA_OAUTH_NONCE_BYTES).toString("base64url");
   const now = yield* Clock.currentTimeMillis;
   const state = yield* crypto.encrypt(
-    JSON.stringify({ shop, verifier: pkce.verifier, expiresAt: now + NOTRA_OAUTH_STATE_TTL_MS }),
+    JSON.stringify({ shop, verifier: pkce.verifier, nonce, expiresAt: now + NOTRA_OAUTH_STATE_TTL_MS }),
   );
-  return oauth.authorizeUrl({ clientId, redirectUri: uri, challenge: pkce.challenge, state });
+  return { url: oauth.authorizeUrl({ clientId, redirectUri: uri, challenge: pkce.challenge, state }), nonce };
 });
 
-export const completeNotraOAuth = Effect.fn("NotraAuth.complete")(function* (code: string, encryptedState: string) {
+export const completeNotraOAuth = Effect.fn("NotraAuth.complete")(function* (
+  code: string,
+  encryptedState: string,
+  browserNonce: string | null,
+) {
   const crypto = yield* Crypto;
   const expired = new NotraOAuthError({
     rejected: true,
@@ -81,10 +87,22 @@ export const completeNotraOAuth = Effect.fn("NotraAuth.complete")(function* (cod
   if (state.expiresAt < (yield* Clock.currentTimeMillis)) {
     return yield* expired;
   }
+  if (state.nonce !== browserNonce) {
+    return yield* new NotraOAuthError({
+      rejected: false,
+      message: "This sign-in was started in another browser. Start again from the app in Shopify.",
+    });
+  }
 
   const { clientId, redirectUri: uri } = yield* oauthClient();
   const oauth = yield* NotraOAuth;
   const tokens = yield* oauth.exchangeCode({ clientId, redirectUri: uri, code, verifier: state.verifier });
+  if (!tokens.refreshToken) {
+    return yield* new NotraOAuthError({
+      rejected: false,
+      message: "Notra didn't grant lasting access. Start again from the app in Shopify.",
+    });
+  }
   const clients = yield* NotraClients;
   const { organization } = yield* clients.forCredentials({ apiKey: tokens.accessToken }).geo("listProjects");
 
@@ -123,32 +141,25 @@ export const notraAccessToken = Effect.fn("NotraAuth.accessToken")(function* (sh
   const { clientId } = yield* oauthClient();
   const oauth = yield* NotraOAuth;
   const refreshToken = yield* crypto.decrypt(record.notraRefreshToken);
-  const refreshed = yield* oauth.refresh({ clientId, refreshToken }).pipe(
-    Effect.catchTag("NotraOAuthError", (error) =>
-      Effect.gen(function* () {
-        const latest = yield* read;
-        if (latest?.notraAccessToken && latest.notraRefreshToken !== record.notraRefreshToken) {
-          return null;
-        }
-        if (error.rejected) {
-          yield* db.use("shop.update", (client) =>
-            client.shop.update({ where: { shop }, data: CLEARED_NOTRA_CREDENTIALS }),
-          );
-          return yield* new ShopNotConnected({ shop });
-        }
-        return yield* error;
-      }),
-    ),
+  const refreshed = yield* oauth
+    .refresh({ clientId, refreshToken })
+    .pipe(Effect.catchTag("NotraOAuthError", (error) => (error.rejected ? Effect.succeed(null) : Effect.fail(error))));
+  const data = refreshed ? yield* encryptTokens(refreshed) : CLEARED_NOTRA_CREDENTIALS;
+  const { count } = yield* db.use("shop.updateMany", (client) =>
+    client.shop.updateMany({ where: { shop, notraRefreshToken: record.notraRefreshToken }, data }),
   );
-  if (!refreshed) {
-    const latest = yield* read;
-    return latest?.notraAccessToken
-      ? yield* crypto.decrypt(latest.notraAccessToken)
-      : yield* new ShopNotConnected({ shop });
+  if (count > 0) {
+    return refreshed ? refreshed.accessToken : yield* new ShopNotConnected({ shop });
   }
-  const data = yield* encryptTokens(refreshed);
-  yield* db.use("shop.update", (client) => client.shop.update({ where: { shop }, data }));
-  return refreshed.accessToken;
+
+  if (refreshed?.refreshToken) {
+    yield* oauth.revoke({ clientId, refreshToken: refreshed.refreshToken });
+  }
+  const latest = yield* read;
+  if (latest?.notraAccessToken && latest.notraRefreshToken) {
+    return yield* crypto.decrypt(latest.notraAccessToken);
+  }
+  return yield* new ShopNotConnected({ shop });
 });
 
 export const revokeNotraOAuth = Effect.fn("NotraAuth.revoke")(function* (encryptedRefreshToken: string) {

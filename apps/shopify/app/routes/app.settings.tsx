@@ -1,13 +1,13 @@
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { Effect, Option, Schema } from "effect";
+import { useAppBridge } from "@shopify/app-bridge-react";
+import { Effect, Schema } from "effect";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, useActionData, useLoaderData, useNavigation, useRevalidator, useSearchParams } from "react-router";
-import { LLMS_TXT_PROXY_PATH } from "../constants/notra";
+import { LLMS_TXT_PROXY_PATH, NOTRA_OAUTH_START_PATH } from "../constants/notra";
 import { NOTRA_APP_URL } from "../constants/notra-env.server";
 import { InvalidForm } from "../errors";
 import { runApp, runWithAdmin } from "../runtime.server";
 import { SettingsIntent } from "../schemas/forms";
-import { notraAuthorizeUrl } from "../services/notra-auth.server";
 import { disconnectNotra, getShop, saveApiKey, selectProject, workspaceForShop } from "../services/shop.server";
 import { authenticate } from "../shopify.server";
 import { errorMessage } from "../utils/error-message";
@@ -15,15 +15,14 @@ import { themeEditorUrl } from "../utils/theme-editor";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
-  const { record, projects, connectUrl } = await runApp(
-    Effect.all({
-      record: getShop(session.shop),
-      connectUrl: notraAuthorizeUrl(session.shop).pipe(Effect.option, Effect.map(Option.getOrNull)),
-      projects: workspaceForShop(session.shop).pipe(
+  const { record, projects } = await runApp(
+    Effect.gen(function* () {
+      const projects = yield* workspaceForShop(session.shop).pipe(
         Effect.flatMap(({ workspace }) => workspace.geo("listProjects")),
         Effect.map((result) => result.projects),
         Effect.orElseSucceed(() => []),
-      ),
+      );
+      return { projects, record: yield* getShop(session.shop) };
     }),
   );
 
@@ -33,7 +32,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     dashboardUrl: NOTRA_APP_URL,
     connected: Boolean(record?.notraApiKey || record?.notraRefreshToken),
     connectedWithOAuth: Boolean(record?.notraRefreshToken),
-    connectUrl,
     organizationName: record?.organizationName ?? null,
     projectId: record?.projectId ?? null,
     webAnalytics: Boolean(record?.webKey),
@@ -83,6 +81,7 @@ export default function Settings() {
   const result = useActionData<typeof action>();
   const navigation = useNavigation();
   const revalidator = useRevalidator();
+  const shopify = useAppBridge();
   const [searchParams, setSearchParams] = useSearchParams();
   const useApiKey = searchParams.get("method") === "api-key";
   const busy = navigation.state !== "idle" || revalidator.state !== "idle";
@@ -95,6 +94,16 @@ export default function Settings() {
       }
       return params;
     });
+  const connectWithNotra = async () => {
+    const tab = window.open("", "_blank");
+    if (!tab) {
+      return;
+    }
+    tab.opener = null;
+    const url = new URL(NOTRA_OAUTH_START_PATH, window.location.origin);
+    url.searchParams.set("id_token", await shopify.idToken());
+    tab.location.href = url.toString();
+  };
   const catalogUrl = `https://${data.primaryHost ?? data.shop}${LLMS_TXT_PROXY_PATH}`;
   const editorUrl = themeEditorUrl(data.shop, data.apiKeyEnv);
 
@@ -169,15 +178,9 @@ export default function Settings() {
               Sign in to Notra in a new tab and choose the workspace for this store. Pick full access so the app can
               create a project and set up tracking.
             </s-paragraph>
-            {data.connectUrl ? (
-              <s-button variant="primary" href={data.connectUrl} target="_blank">
-                Connect with Notra
-              </s-button>
-            ) : (
-              <s-banner tone="warning">
-                Notra sign-in is unavailable right now. Try again in a minute or use an API key.
-              </s-banner>
-            )}
+            <s-button variant="primary" onClick={connectWithNotra}>
+              Connect with Notra
+            </s-button>
             <s-paragraph>After you approve access, come back to this page.</s-paragraph>
             <s-stack direction="inline" gap="base">
               <s-button onClick={() => revalidator.revalidate()} {...(busy ? { loading: true } : {})}>

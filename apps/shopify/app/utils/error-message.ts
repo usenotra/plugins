@@ -3,6 +3,7 @@ import {
   CryptoError,
   DatabaseError,
   InvalidForm,
+  InvalidSessionToken,
   ProjectNotFound,
   ShopifyGraphqlError,
   ShopNotConnected,
@@ -21,7 +22,7 @@ export function errorMessage(error: unknown) {
   if (error instanceof ProjectNotFound) {
     return "That project no longer exists in Notra.";
   }
-  if (error instanceof InvalidForm) {
+  if (error instanceof InvalidForm || error instanceof InvalidSessionToken) {
     return error.message;
   }
   if (error instanceof ShopifyGraphqlError) {
