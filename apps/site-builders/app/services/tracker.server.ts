@@ -2,8 +2,10 @@ import { notraScript } from "@usenotra/sdk/script";
 import { Effect } from "effect";
 import { TRACKER_DISPLAY_NAME, TRACKER_FIRST_VERSION, TRACKER_LOCATION } from "../constants/webflow";
 import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra-env.server";
+import { SRI_PREFIX } from "../constants/wix";
 import { TrackingUnavailable } from "../errors";
 import type { SiteRecord, TrackerInstallResult } from "../types/site";
+import type { WixScriptParameters } from "../types/wix";
 import { nextPatchVersion } from "../utils/semver";
 import { Crypto } from "./crypto.server";
 import { Database } from "./database.server";
@@ -57,19 +59,26 @@ const installOnWebflow = Effect.fn("Tracker.installOnWebflow")(function* (
   return { version: entry.version, needsPublish: true } satisfies TrackerInstallResult;
 });
 
+/** Wix escapes `/` in parameter values, so no value may hold one: the file name, the ingest host and a base64url digest instead of URLs and the integrity hash. */
+const wixScriptParameters = (webKey: string, collectUrl: string): WixScriptParameters => {
+  const script = notraScript({ webKey, api: collectUrl });
+  return {
+    webKey,
+    scriptFile: script.src.split("/").pop() ?? "",
+    digest: (script.integrity ?? "").replace(SRI_PREFIX, "").replace(/\+/g, "-").replace(/\//g, "_"),
+    ingestHost: new URL(collectUrl).host,
+  };
+};
+
 const installOnWix = Effect.fn("Tracker.installOnWix")(function* (
   site: SiteRecord,
   webKey: string,
   collectUrl: string,
 ) {
   const wix = yield* WixApi;
-  const script = notraScript({ webKey, api: collectUrl });
-  yield* wix.embedScript(
-    site.externalId,
-    { webKey, collectUrl, scriptUrl: script.src, integrity: script.integrity ?? "" },
-    false,
-  );
-  return { version: script.src, needsPublish: false } satisfies TrackerInstallResult;
+  const parameters = wixScriptParameters(webKey, collectUrl);
+  yield* wix.embedScript(site.externalId, parameters, false);
+  return { version: parameters.scriptFile, needsPublish: false } satisfies TrackerInstallResult;
 });
 
 export const installTracker = Effect.fn("Tracker.install")(function* (site: SiteRecord, collectUrl: string) {
@@ -94,17 +103,7 @@ export const removeTracker = Effect.fn("Tracker.remove")(function* (site: SiteRe
     yield* webflow.deleteCustomCode(yield* webflowToken(site), site.externalId);
   } else if (site.webKey) {
     const wix = yield* WixApi;
-    const script = notraScript({ webKey: site.webKey });
-    yield* wix.embedScript(
-      site.externalId,
-      {
-        webKey: site.webKey,
-        collectUrl: NOTRA_INGEST_COLLECT_URL,
-        scriptUrl: script.src,
-        integrity: script.integrity ?? "",
-      },
-      true,
-    );
+    yield* wix.embedScript(site.externalId, wixScriptParameters(site.webKey, NOTRA_INGEST_COLLECT_URL), true);
   }
   yield* db.use("site.update", (client) =>
     client.site.update({ where: { id: site.id }, data: { trackerVersion: null } }),

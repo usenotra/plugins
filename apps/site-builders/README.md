@@ -33,7 +33,7 @@ Revenue from AI assistants isn't here: neither platform gives apps the referrer 
 
 1. In the [Wix app dashboard](https://manage.wix.com/account/custom-apps) create an app.
 2. **Extensions > Dashboard page**, iframe URL `${APP_URL}/wix`.
-3. **Extensions > Embedded script**, type Analytics, placement Head, code from [`wix/embedded-script.html`](wix/embedded-script.html). Its parameters (`scriptUrl`, `integrity`, `webKey`, `collectUrl`) are filled in by the app, so a new notra.js build needs no change in Wix.
+3. **Extensions > Embedded script**, type Analytics, placement Head, code from [`wix/embedded-script.html`](wix/embedded-script.html). The app fills in `scriptFile`, `digest`, `webKey` and `ingestHost`, so a new notra.js build needs no change in Wix. Wix escapes `/` in parameter values (`\/` in attributes, `&#x2F;` in scripts), so no value may contain one: the template rebuilds the script URL, the collect URL and the integrity hash (sent as base64url) in JavaScript.
 4. **Permissions**: Manage Embedded Scripts, Read Site, Business and Email Details, Read Stores Catalog (and Read v3 catalog), Read Blog.
 5. **Webhooks**: App Removed, URL `${APP_URL}/wix/webhooks`.
 6. Copy the app ID, app secret and webhook public key into `WIX_APP_ID`, `WIX_APP_SECRET` and `WIX_PUBLIC_KEY`.

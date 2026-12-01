@@ -23,3 +23,4 @@ export const WEBFLOW_AUTHOR_FIELD_HINTS = ["author", "writer"];
 export const TRACKER_DISPLAY_NAME = "Notra";
 export const TRACKER_LOCATION = "header";
 export const TRACKER_FIRST_VERSION = "1.0.0";
+export const NOT_FOUND_STATUS = 404;

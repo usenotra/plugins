@@ -9,3 +9,4 @@ export const WIX_CATALOG_V3 = "V3_CATALOG";
 export const WIX_CATALOG_V1 = "V1_CATALOG";
 export const WIX_V3_PRODUCT_FIELDS = ["URL", "DESCRIPTION", "MEDIA_ITEMS_INFO", "PLAIN_DESCRIPTION"];
 export const WIX_BLOG_FIELDSETS = ["URL", "RICH_CONTENT", "SEO"];
+export const SRI_PREFIX = "sha384-";

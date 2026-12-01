@@ -40,7 +40,7 @@ export const wixProducts = Effect.fn("WixContent.products")(function* (site: Sit
       id: product.id,
       title: product.name,
       url: product.url?.url ?? (base && product.slug ? joinUrl(base, `${WIX_PRODUCT_PATH}${product.slug}`) : null),
-      adminUrl: dashboardUrl(site, `wix-stores/products/${product.id}`),
+      adminUrl: dashboardUrl(site, `wix-stores/products/product/${product.id}`),
       descriptionHtml: product.plainDescription
         ? asHtml(product.plainDescription)
         : ricosToHtml(product.description?.nodes ?? []),

@@ -6,6 +6,7 @@ import {
   WEBFLOW_PAGE_SIZE,
   WEBFLOW_SCOPES,
   WEBFLOW_TOKEN_URL,
+  NOT_FOUND_STATUS,
 } from "../constants/webflow";
 import type { PlatformApiError } from "../errors";
 import {
@@ -188,6 +189,10 @@ export class WebflowApi extends Context.Service<
         getCustomCode: (token, siteId) =>
           call("getCustomCode", token, HttpClientRequest.get(`/sites/${siteId}/custom_code`), WebflowCustomCode).pipe(
             Effect.map((r) => r.scripts ?? []),
+            Effect.catchIf(
+              (error) => error.status === NOT_FOUND_STATUS,
+              () => Effect.succeed([]),
+            ),
           ),
         putCustomCode: (token, siteId, scripts) =>
           call(

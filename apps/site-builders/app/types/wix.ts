@@ -29,7 +29,7 @@ export interface WixSiteInfo {
 
 export interface WixScriptParameters {
   readonly webKey: string;
-  readonly collectUrl: string;
-  readonly scriptUrl: string;
-  readonly integrity: string;
+  readonly scriptFile: string;
+  readonly digest: string;
+  readonly ingestHost: string;
 }
