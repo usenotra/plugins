@@ -1,0 +1,14 @@
+import { Schema } from "effect";
+import data from "../../data/ai-agents.json";
+import { AiAgentData } from "../schemas/ai-agents";
+
+const parsed = Schema.decodeUnknownSync(AiAgentData)(data);
+
+export const AI_AGENTS = parsed.agents;
+export const AI_REFERRERS = parsed.referrers;
+
+export { CRAWL_BLOCK_STATUSES, CRAWL_CHALLENGE_MARKERS } from "./policy";
+export const CRAWL_FETCH_TIMEOUT = "10 seconds";
+export const CRAWL_CONCURRENCY = 6;
+export const BROWSER_USER_AGENT =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";

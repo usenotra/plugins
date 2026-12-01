@@ -1,0 +1,70 @@
+{%- assign notra = app.metafields.notra.tracker.value -%}
+{%- if notra and notra.webKey != blank -%}
+  <script defer src="{{ notra.scriptUrl }}" data-key="{{ notra.webKey }}" data-api="{{ notra.collectUrl }}"></script>
+{%- endif -%}
+{%- if block.settings.organization_schema -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": {{ shop.name | json }},
+      "url": {{ shop.url | json }}
+      {%- if block.settings.logo != blank -%},
+      "logo": {{ block.settings.logo | image_url: width: 512 | prepend: 'https:' | json }}
+      {%- endif -%}
+      {%- assign same_as = block.settings.same_as | newline_to_br | split: '<br />' -%}
+      {%- if block.settings.same_as != blank -%},
+      "sameAs": [
+        {%- for link in same_as -%}
+          {%- assign trimmed = link | strip -%}
+          {%- if trimmed != blank -%}{{ trimmed | json }}{%- unless forloop.last -%},{%- endunless -%}{%- endif -%}
+        {%- endfor -%}
+      ]
+      {%- endif %}
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": {{ shop.name | json }},
+      "url": {{ shop.url | json }},
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "{{ shop.url }}/search?q={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    }
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Notra",
+  "target": "head",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Counts visits from ChatGPT, Perplexity, Claude and other AI assistants with notra.js. Connect a project in the Notra app first."
+    },
+    {
+      "type": "checkbox",
+      "id": "organization_schema",
+      "label": "Add Organization and WebSite schema",
+      "info": "Most themes already output Organization JSON-LD. Turn this on only if yours doesn't.",
+      "default": false
+    },
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "Logo for schema"
+    },
+    {
+      "type": "textarea",
+      "id": "same_as",
+      "label": "Official profiles",
+      "info": "One URL per line, such as Instagram, LinkedIn or Wikipedia. Helps assistants tell your brand apart from others with the same name."
+    }
+  ]
+}
+{% endschema %}

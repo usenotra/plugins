@@ -1,0 +1,344 @@
+/* Notra admin screens. Built on WordPress admin colors so the page sits next to WooCommerce without new chrome. */
+
+.notra {
+  max-width: 1120px;
+}
+
+.notra-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 8px 0 16px;
+}
+
+.notra-header h1 {
+  margin: 0;
+  padding: 0;
+}
+
+.notra-connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #50575e;
+}
+
+.notra-connection::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a7aaad;
+}
+
+.notra-connection.is-connected::before {
+  background: #00a32a;
+}
+
+.notra .nav-tab-wrapper {
+  margin-bottom: 8px;
+}
+
+/* Panels: white cards that group one topic. */
+
+.notra-panel {
+  background: #fff;
+  border: 1px solid #dcdcde;
+  border-radius: 4px;
+  margin: 16px 0;
+}
+
+.notra-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f0f1;
+}
+
+.notra-panel-head h2 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.notra-panel-head .notra-muted {
+  font-weight: 400;
+}
+
+.notra-panel-body {
+  padding: 16px;
+}
+
+.notra-panel-body > :first-child {
+  margin-top: 0;
+}
+
+.notra-panel-body > :last-child {
+  margin-bottom: 0;
+}
+
+.notra-panel-foot {
+  padding: 12px 16px;
+  border-top: 1px solid #f0f0f1;
+}
+
+.notra-panel table.widefat {
+  border: 0;
+  box-shadow: none;
+}
+
+.notra-panel table.widefat th,
+.notra-panel table.widefat td {
+  padding: 10px 16px;
+  vertical-align: middle;
+}
+
+.notra-panel table.widefat thead th {
+  color: #50575e;
+}
+
+.notra-panel table.widefat .column-actions {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.notra-panel table.widefat .column-number {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Score summary at the top of a report. */
+
+.notra-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.notra-summary-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.notra-score {
+  white-space: nowrap;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.notra-score small {
+  font-size: 14px;
+  font-weight: 400;
+  color: #646970;
+}
+
+.notra-score.is-good {
+  color: #00702a;
+}
+
+.notra-score.is-warn {
+  color: #8a5a00;
+}
+
+.notra-score.is-bad {
+  color: #b32d2e;
+}
+
+.notra-summary-text {
+  flex: 1 1 420px;
+  max-width: 80ch;
+}
+
+.notra-summary-text p {
+  margin: 0 0 4px;
+}
+
+.notra-summary-text p:last-child {
+  margin-bottom: 0;
+}
+
+.notra-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Metric tiles. */
+
+.notra-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.notra-metric {
+  display: block;
+  background: #fff;
+  border: 1px solid #dcdcde;
+  border-radius: 4px;
+  padding: 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.notra-metric:hover,
+a.notra-metric:focus {
+  border-color: #2271b1;
+  color: inherit;
+}
+
+.notra-metric-label {
+  display: block;
+  color: #50575e;
+}
+
+.notra-metric-value {
+  display: block;
+  margin-top: 8px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.notra-metric-hint {
+  display: block;
+  margin-top: 8px;
+  color: #2271b1;
+}
+
+/* Badges. */
+
+.notra-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #f0f0f1;
+  color: #2c3338;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.notra-good {
+  background: #d1f2dc;
+  color: #0a5c2b;
+}
+
+.notra-warn {
+  background: #fcf0c9;
+  color: #6b4e00;
+}
+
+.notra-bad {
+  background: #fbdcdc;
+  color: #8a1f1f;
+}
+
+.notra-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.notra-answers .notra-badge {
+  font-weight: 400;
+}
+
+.notra-muted {
+  color: #646970;
+}
+
+.notra-secondary-line {
+  display: block;
+  color: #646970;
+  margin-top: 2px;
+}
+
+.notra-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: #50575e;
+}
+
+.notra-empty p {
+  margin: 0 0 12px;
+}
+
+/* Inline forms and row actions. */
+
+.notra-inline-form {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+}
+
+.notra-inline-form .spinner {
+  display: none;
+  float: none;
+  margin: 0 0 0 4px;
+}
+
+.notra-inline-form .spinner.is-active {
+  display: inline-block;
+}
+
+.notra-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.notra-add-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.notra-add-form .notra-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 220px;
+}
+
+.notra-add-form textarea {
+  width: 100%;
+}
+
+.notra-panel .form-table {
+  margin-top: 0;
+}
+
+.notra-panel .form-table tr:first-child th,
+.notra-panel .form-table tr:first-child td {
+  padding-top: 0;
+}
+
+.notra-panel-note {
+  max-width: 80ch;
+  margin: 16px 0 0;
+  color: #646970;
+}
+
+.notra-panel table.widefat .column-primary {
+  width: 28%;
+  min-width: 160px;
+}
+
+.notra-footnote {
+  max-width: 72ch;
+  color: #646970;
+}

@@ -1,0 +1,13 @@
+{
+  "reportDays": 30,
+  "prompt": {
+    "minLength": 8,
+    "maxLength": 300,
+    "answerPageSize": 100,
+    "answerPageLimit": 5
+  },
+  "crawl": {
+    "blockStatuses": [401, 403, 406, 429, 451, 503],
+    "challengeMarkers": ["cf-chl-", "Just a moment...", "Attention Required!"]
+  }
+}

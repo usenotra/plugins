@@ -1,0 +1,39 @@
+client_id = ""
+name = "Notra"
+application_url = "https://shopify.usenotra.com"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+include_config_on_deploy = true
+
+[access_scopes]
+scopes = "read_products,read_content,read_orders,read_legal_policies,write_app_proxy"
+
+[auth]
+redirect_urls = ["https://shopify.usenotra.com/auth/callback"]
+
+[app_proxy]
+url = "/proxy"
+subpath = "notra"
+prefix = "apps"
+
+[webhooks]
+api_version = "2026-10"
+
+[[webhooks.subscriptions]]
+uri = "/webhooks/app/uninstalled"
+topics = ["app/uninstalled"]
+
+[[webhooks.subscriptions]]
+uri = "/webhooks/app/scopes_update"
+topics = ["app/scopes_update"]
+
+[[webhooks.subscriptions]]
+uri = "/webhooks/orders/create"
+topics = ["orders/create"]
+
+[[webhooks.subscriptions]]
+uri = "/webhooks/compliance"
+compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+
