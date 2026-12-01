@@ -1,11 +1,10 @@
-client_id = "1e32ce50f281c67ea378957b1859f73c"
+client_id = "084a5244bcbfaad9015b06b7bb8c5ad6"
 name = "Notra"
 application_url = "https://shopify.usenotra.com"
 embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
-include_config_on_deploy = true
 
 [access_scopes]
 scopes = "read_products,read_content,read_orders,read_legal_policies,write_app_proxy"
