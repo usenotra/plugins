@@ -17,3 +17,5 @@ export const SHOPIFY_SESSION_TOKEN_LEEWAY_SECONDS = 10;
 export const NOTRA_OAUTH_CLIENT_NAME = "Notra for Shopify";
 export const NOTRA_OAUTH_STATE_TTL_MS = 30 * 60_000;
 export const NOTRA_OAUTH_EXPIRY_MARGIN_MS = 60_000;
+export const NOTRA_EMBED_BLOCK_TYPE = /^shopify:\/\/apps\/[^/]+\/blocks\/notra-tracker\//;
+export const THEME_SETTINGS_LEADING_COMMENT = /^\s*\/\*[\s\S]*?\*\//;

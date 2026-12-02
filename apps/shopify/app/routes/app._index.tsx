@@ -5,10 +5,11 @@ import { useLoaderData } from "react-router";
 import { ReportDaysPicker } from "../components/report-days-picker";
 import { ScoreBadge } from "../components/score-badge";
 import { NOTRA_APP_URL } from "../constants/notra-env.server";
-import { runApp } from "../runtime.server";
+import { runWithAdmin } from "../runtime.server";
 import { attributionSummary } from "../services/attribution.server";
 import { latestReport } from "../services/scans.server";
 import { getShop, workspaceForShop } from "../services/shop.server";
+import { appEmbedEnabled } from "../services/shopify-admin.server";
 import { authenticate } from "../shopify.server";
 import { errorMessage } from "../utils/error-message";
 import { formatMoney, formatNumber, formatPercent } from "../utils/format";
@@ -53,10 +54,11 @@ const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string, days:
 });
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { session, admin } = await authenticate.admin(request);
   const shop = session.shop;
   const days = reportDays(request.url);
-  const data = await runApp(
+  const data = await runWithAdmin(
+    admin,
     Effect.all(
       {
         record: getShop(shop),
@@ -64,6 +66,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         products: latestReport(shop, "products"),
         blog: latestReport(shop, "blog"),
         revenue: attributionSummary(shop, days),
+        embedEnabled: appEmbedEnabled.pipe(Effect.orElseSucceed(() => false)),
         notra: loadNotra(shop, days).pipe(
           Effect.catchTag("ShopNotConnected", () => Effect.succeed(null)),
           Effect.catch((error) =>
@@ -83,6 +86,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     days,
     connected: Boolean(data.record?.projectId),
+    embedEnabled: data.embedEnabled,
     projectName: data.record?.projectName ?? null,
     editorUrl: themeEditorUrl(shop, process.env.SHOPIFY_API_KEY ?? ""),
     dashboardUrl: NOTRA_APP_URL,
@@ -246,10 +250,17 @@ export default function Overview() {
             <s-text>{data.connected ? `Tracking ${data.projectName}` : "Connect a Notra project"}</s-text>
           </s-stack>
           <s-stack direction="inline" gap="small-200" alignItems="center">
-            <s-icon type="circle" tone="neutral" />
-            <s-link href={data.editorUrl} target="_top">
-              Turn on the Notra app embed
-            </s-link>
+            <s-icon
+              type={data.embedEnabled ? "check-circle-filled" : "circle"}
+              tone={data.embedEnabled ? "success" : "neutral"}
+            />
+            {data.embedEnabled ? (
+              <s-text>Notra app embed is on</s-text>
+            ) : (
+              <s-link href={data.editorUrl} target="_top">
+                Turn on the Notra app embed
+              </s-link>
+            )}
           </s-stack>
           <s-stack direction="inline">
             <s-button href="/app/settings">Settings</s-button>
