@@ -26,3 +26,5 @@ export const ShopifySessionTokenClaims = Schema.Struct({
   exp: Schema.Number,
   nbf: Schema.Number,
 });
+
+export const NotraOAuthPendingNonces = Schema.Array(Schema.NonEmptyString);

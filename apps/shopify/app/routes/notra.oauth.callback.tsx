@@ -1,4 +1,4 @@
-import { Effect, Option, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import type { LoaderFunctionArgs } from "react-router";
 import { data, useLoaderData } from "react-router";
 import { InvalidForm } from "../errors";
@@ -8,10 +8,13 @@ import { completeNotraOAuth } from "../services/notra-auth.server";
 import type { NotraOAuthCallbackResult } from "../types/notra-oauth";
 import { adminSettingsUrl } from "../utils/admin-url";
 import { errorMessage } from "../utils/error-message";
-import { notraOAuthCookie } from "../utils/notra-oauth-cookie.server";
+import { readPendingNonces, removePendingNonce } from "../utils/notra-oauth-cookie.server";
 import styles from "./_index/styles.module.css";
 
-const completeCallback = async (request: Request): Promise<NotraOAuthCallbackResult> => {
+const completeCallback = async (
+  request: Request,
+  pending: ReadonlyArray<string>,
+): Promise<NotraOAuthCallbackResult> => {
   const params = new URL(request.url).searchParams;
   if (params.get("error")) {
     return {
@@ -20,15 +23,13 @@ const completeCallback = async (request: Request): Promise<NotraOAuthCallbackRes
       adminUrl: null,
     };
   }
-  const browserNonce = Option.getOrNull(
-    Schema.decodeUnknownOption(Schema.NonEmptyString)(await notraOAuthCookie.parse(request.headers.get("Cookie"))),
-  );
   return runApp(
     Schema.decodeUnknownEffect(NotraOAuthCallbackParams)(Object.fromEntries(params)).pipe(
       Effect.mapError(() => new InvalidForm({ message: "This sign-in link is incomplete. Start again in the app." })),
-      Effect.flatMap(({ code, state }) => completeNotraOAuth(code, state, browserNonce)),
-      Effect.map(({ shop, organizationName }): NotraOAuthCallbackResult => ({
+      Effect.flatMap(({ code, state }) => completeNotraOAuth(code, state, pending)),
+      Effect.map(({ shop, organizationName, nonce }): NotraOAuthCallbackResult => ({
         status: "connected",
+        nonce,
         organizationName,
         adminUrl: adminSettingsUrl(shop, process.env.SHOPIFY_API_KEY ?? ""),
       })),
@@ -39,10 +40,15 @@ const completeCallback = async (request: Request): Promise<NotraOAuthCallbackRes
   );
 };
 
-export const loader = async ({ request }: LoaderFunctionArgs) =>
-  data(await completeCallback(request), {
-    headers: { "Set-Cookie": await notraOAuthCookie.serialize("", { maxAge: 0 }) },
-  });
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const pending = await readPendingNonces(request);
+  const result = await completeCallback(request, pending);
+  if (result.status !== "connected") {
+    return data(result);
+  }
+  const { nonce, ...connected } = result;
+  return data(connected, { headers: { "Set-Cookie": await removePendingNonce(pending, nonce) } });
+};
 
 export default function NotraOAuthCallback() {
   const result = useLoaderData<typeof loader>();

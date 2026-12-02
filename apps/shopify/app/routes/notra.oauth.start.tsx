@@ -8,7 +8,7 @@ import { startNotraOAuth } from "../services/notra-auth.server";
 import { verifySessionToken } from "../services/session-token.server";
 import type { NotraOAuthStartResult } from "../types/notra-oauth";
 import { errorMessage } from "../utils/error-message";
-import { notraOAuthCookie } from "../utils/notra-oauth-cookie.server";
+import { addPendingNonce, readPendingNonces } from "../utils/notra-oauth-cookie.server";
 import styles from "./_index/styles.module.css";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -25,7 +25,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     ),
   );
   if (result.status === "redirect") {
-    return redirect(result.url, { headers: { "Set-Cookie": await notraOAuthCookie.serialize(result.nonce) } });
+    return redirect(result.url, {
+      headers: { "Set-Cookie": await addPendingNonce(await readPendingNonces(request), result.nonce) },
+    });
   }
   return result;
 };

@@ -33,6 +33,7 @@ model Shop {
   notraAccessToken    String?
   notraRefreshToken   String?
   notraTokenExpiresAt DateTime?
+  notraRefreshLockedUntil DateTime?
   organizationId      String?
   organizationName    String?
   projectId           String?
