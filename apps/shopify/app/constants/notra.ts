@@ -18,6 +18,7 @@ export const NOTRA_OAUTH_CLIENT_NAME = "Notra for Shopify";
 export const NOTRA_OAUTH_STATE_TTL_MS = 30 * 60_000;
 export const NOTRA_OAUTH_EXPIRY_MARGIN_MS = 60_000;
 export const NOTRA_OAUTH_REFRESH_LEASE_MS = 30_000;
+export const NOTRA_OAUTH_REFRESH_TIMEOUT_MS = 10_000;
 export const NOTRA_OAUTH_REFRESH_POLL_MS = 250;
 export const NOTRA_OAUTH_REFRESH_POLLS = 40;
 export const NOTRA_OAUTH_MAX_PENDING = 5;
