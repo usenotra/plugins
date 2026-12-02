@@ -104,3 +104,19 @@ export const METAFIELDS_DELETE_MUTATION = `#graphql
     metafieldsDelete(metafields: $metafields) { userErrors { field message } }
   }
 `;
+
+export const MAIN_THEME_SETTINGS_QUERY = `#graphql
+  query NotraMainThemeSettings {
+    themes(first: 1, roles: [MAIN]) {
+      nodes {
+        files(filenames: ["config/settings_data.json"], first: 1) {
+          nodes {
+            body {
+              ... on OnlineStoreThemeFileBodyText { content }
+            }
+          }
+        }
+      }
+    }
+  }
+`;

@@ -5,7 +5,6 @@ import {
   GEO_ANSWER_PAGE_SIZE,
   GEO_PROMPT_MAX_LENGTH,
   GEO_PROMPT_MIN_LENGTH,
-  NOTRA_REPORT_DAYS,
 } from "@notra-plugins/core/policy";
 import type { GeoPromptResultSummary } from "@notra-plugins/core/types/notra";
 import { Effect, Option, Schema } from "effect";
@@ -58,7 +57,7 @@ const latestAnswers = Effect.fn("Visibility.latestAnswers")(function* (workspace
   return { results, complete: false };
 });
 
-const loadReport = Effect.fn("Visibility.report")(function* (shop: string) {
+const loadReport = Effect.fn("Visibility.report")(function* (shop: string, days: number) {
   const { record, workspace, projectId } = yield* connectedProject(shop);
   const optional = <A, E, R>(effect: Effect.Effect<A, E, R>) => effect.pipe(Effect.orElseSucceed(() => null));
   const report = yield* Effect.all(
@@ -67,9 +66,9 @@ const loadReport = Effect.fn("Visibility.report")(function* (shop: string) {
       competitors: workspace.geo("listGeoCompetitors", { projectId }),
       suggestions: optional(workspace.geo("listGeoPromptSuggestions", { projectId })),
       scans: optional(workspace.geo("listGeoScans", { projectId, limit: 1 })),
-      overview: optional(workspace.geo("getGeoVisibilityOverview", { projectId, days: NOTRA_REPORT_DAYS })),
+      overview: optional(workspace.geo("getGeoVisibilityOverview", { projectId, days })),
       answers: latestAnswers(workspace, projectId),
-      share: optional(workspace.geo("getGeoVisibilityCompetitorShare", { projectId, days: NOTRA_REPORT_DAYS })),
+      share: optional(workspace.geo("getGeoVisibilityCompetitorShare", { projectId, days })),
       engines: optional(workspace.geo("listGeoEngines", { projectId })),
     },
     { concurrency: "unbounded" },
@@ -93,6 +92,7 @@ const loadReport = Effect.fn("Visibility.report")(function* (shop: string) {
   const geoUrl = `${NOTRA_APP_URL}/${encodeURIComponent(report.prompts.organization.slug)}/geo`;
 
   return {
+    days,
     scan: report.scans?.scans[0] ?? null,
     engines,
     ownMentions: engines.reduce((sum, engine) => sum + engine.mentions, 0),
@@ -124,8 +124,8 @@ const loadReport = Effect.fn("Visibility.report")(function* (shop: string) {
   } satisfies VisibilityReport;
 });
 
-export const loadVisibility = (shop: string) =>
-  loadReport(shop).pipe(
+export const loadVisibility = (shop: string, days: number) =>
+  loadReport(shop, days).pipe(
     Effect.map((report): VisibilityPage => ({ report, error: null })),
     Effect.catchTags({
       ShopNotConnected: () => Effect.succeed({ report: null, error: null }),

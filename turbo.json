@@ -3,15 +3,18 @@
   "ui": "tui",
   "globalEnv": [
     "DATABASE_URL",
+    "DIRECT_URL",
     "ENCRYPTION_KEY",
     "NOTRA_API_URL",
     "NOTRA_INGEST_URL",
+    "NOTRA_OAUTH_URL",
     "NOTRA_DASHBOARD_URL",
     "SCOPES",
     "SHOPIFY_API_KEY",
     "SHOPIFY_API_SECRET",
     "SHOPIFY_APP_URL",
-    "SHOP_CUSTOM_DOMAIN"
+    "SHOP_CUSTOM_DOMAIN",
+    "VERCEL"
   ],
   "tasks": {
     "build": {

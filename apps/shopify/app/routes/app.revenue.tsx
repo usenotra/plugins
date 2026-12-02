@@ -2,17 +2,20 @@ import { Effect } from "effect";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData } from "react-router";
-import { ATTRIBUTION_SUMMARY_DAYS, ORDER_BACKFILL_DAYS } from "../constants/shopify";
+import { ReportDaysPicker } from "../components/report-days-picker";
+import { ORDER_BACKFILL_DAYS } from "../constants/shopify";
 import { runApp, runWithAdmin } from "../runtime.server";
 import { attributionSummary, backfillOrders } from "../services/attribution.server";
 import { authenticate } from "../shopify.server";
 import { errorMessage } from "../utils/error-message";
 import { formatDate, formatMoney } from "../utils/format";
 import { plural } from "../utils/plural";
+import { reportDays } from "../utils/report-days";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
-  return { summary: await runApp(attributionSummary(session.shop, ATTRIBUTION_SUMMARY_DAYS)), shop: session.shop };
+  const days = reportDays(request.url);
+  return { summary: await runApp(attributionSummary(session.shop, days)), shop: session.shop, days };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -27,7 +30,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function Revenue() {
-  const { summary, shop } = useLoaderData<typeof loader>();
+  const { summary, shop, days } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const storeHandle = shop.replace(/\.myshopify\.com$/, "");
 
@@ -48,7 +51,13 @@ export default function Revenue() {
         </s-banner>
       ) : null}
 
-      <s-section heading={`Last ${ATTRIBUTION_SUMMARY_DAYS} days`}>
+      <s-stack direction="inline" justifyContent="end">
+        <s-box inlineSize="192px">
+          <ReportDaysPicker days={days} />
+        </s-box>
+      </s-stack>
+
+      <s-section heading={`Last ${days} days`}>
         {summary.orders === 0 ? (
           <s-paragraph>
             No orders from ChatGPT, Perplexity, Claude, Gemini, Copilot or other assistants yet. New orders are matched

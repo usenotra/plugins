@@ -25,3 +25,7 @@ export class ProjectNotFound extends Schema.TaggedError<ProjectNotFound>()("Proj
 export class InvalidForm extends Schema.TaggedError<InvalidForm>()("InvalidForm", {
   message: Schema.String,
 }) {}
+
+export class InvalidSessionToken extends Schema.TaggedError<InvalidSessionToken>()("InvalidSessionToken", {
+  message: Schema.String,
+}) {}

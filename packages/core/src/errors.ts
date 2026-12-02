@@ -10,15 +10,20 @@ export class GeoIngestError extends Schema.TaggedError<GeoIngestError>()("GeoIng
   cause: Schema.Defect(),
 }) {}
 
+export class NotraOAuthError extends Schema.TaggedError<NotraOAuthError>()("NotraOAuthError", {
+  rejected: Schema.Boolean,
+  message: Schema.String,
+}) {}
+
 export function describeNotraError(error: NotraApiError) {
   if (error.status === 401) {
-    return "Notra rejected this API key. Check that it is correct and has not been revoked.";
+    return "Notra rejected this connection. Connect again, or check that the API key is correct and has not been revoked.";
   }
   if (error.status === 402) {
     return "This Notra workspace needs a plan with GEO to use this feature.";
   }
   if (error.status === 403) {
-    return "This API key is missing a permission. Create a key with read and write access.";
+    return "This connection is missing a permission. Connect again and choose full access, or use an API key with read and write access.";
   }
   if (error.status === null) {
     return "Couldn't reach Notra. Try again in a minute.";

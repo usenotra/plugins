@@ -1,11 +1,10 @@
-import { NOTRA_REPORT_DAYS } from "@notra-plugins/core/policy";
 import { useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
 import type { CompetitorsSectionProps, VisibilityActionResult } from "../../types/visibility";
 import { formatNumber } from "../../utils/format";
 import { VisibilityActionButton } from "./VisibilityActionButton";
 
-export function CompetitorsSection({ competitors, ownMentions, storeHost, fetcher }: CompetitorsSectionProps) {
+export function CompetitorsSection({ competitors, ownMentions, storeHost, fetcher, days }: CompetitorsSectionProps) {
   const addCompetitor = useFetcher<VisibilityActionResult>();
   const form = useRef<HTMLFormElement>(null);
 
@@ -26,7 +25,7 @@ export function CompetitorsSection({ competitors, ownMentions, storeHost, fetche
     <s-section heading="Competitors">
       <s-stack direction="block" gap="base">
         <s-paragraph>
-          {`Notra counts how often answers from the last ${NOTRA_REPORT_DAYS} days name these brands, so you can compare them with your store.`}
+          {`Notra counts how often answers from the last ${days} days name these brands, so you can compare them with your store.`}
         </s-paragraph>
         {competitors.length > 0 ? (
           <s-table>

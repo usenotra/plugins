@@ -45,7 +45,10 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
 
       const eventJourneyId = journeyId ?? incomingJourneyId;
       const storefrontPath = `${prefix}/${path}${eventJourneyId ? `?ntr=${eventJourneyId}` : ""}`;
-      yield* trackAgentRequest(record, request, storefrontPath, response.status).pipe(Effect.ignore);
+      yield* trackAgentRequest(record, request, storefrontPath, response.status).pipe(
+        Effect.tapError((error) => Effect.logWarning("Notra ingest request failed", error)),
+        Effect.ignore,
+      );
       return response;
     }),
   );

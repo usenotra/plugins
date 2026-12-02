@@ -1,6 +1,7 @@
 import { CrawlChecker } from "@notra-plugins/core/crawl";
 import { NotraClients } from "@notra-plugins/core/notra";
 import { GeoIngest } from "@notra-plugins/core/notra-ingest";
+import { NotraOAuth } from "@notra-plugins/core/notra-oauth";
 import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { NOTRA_USER_AGENT } from "./constants/notra";
@@ -13,6 +14,7 @@ const AppLayer = Layer.mergeAll(
   Crypto.layer,
   NotraClients.layer(NOTRA_USER_AGENT),
   GeoIngest.layer,
+  NotraOAuth.layer,
   CrawlChecker.layer,
 );
 

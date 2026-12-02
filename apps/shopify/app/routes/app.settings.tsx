@@ -1,8 +1,9 @@
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { useAppBridge } from "@shopify/app-bridge-react";
 import { Effect, Schema } from "effect";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { Form, useActionData, useLoaderData, useNavigation } from "react-router";
-import { LLMS_TXT_PROXY_PATH } from "../constants/notra";
+import { Form, useActionData, useLoaderData, useNavigation, useRevalidator, useSearchParams } from "react-router";
+import { LLMS_TXT_PROXY_PATH, NOTRA_OAUTH_START_PATH } from "../constants/notra";
 import { NOTRA_APP_URL } from "../constants/notra-env.server";
 import { InvalidForm } from "../errors";
 import { runApp, runWithAdmin } from "../runtime.server";
@@ -15,13 +16,13 @@ import { themeEditorUrl } from "../utils/theme-editor";
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const { record, projects } = await runApp(
-    Effect.all({
-      record: getShop(session.shop),
-      projects: workspaceForShop(session.shop).pipe(
+    Effect.gen(function* () {
+      const projects = yield* workspaceForShop(session.shop).pipe(
         Effect.flatMap(({ workspace }) => workspace.geo("listProjects")),
         Effect.map((result) => result.projects),
         Effect.orElseSucceed(() => []),
-      ),
+      );
+      return { projects, record: yield* getShop(session.shop) };
     }),
   );
 
@@ -29,7 +30,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     shop: session.shop,
     apiKeyEnv: process.env.SHOPIFY_API_KEY ?? "",
     dashboardUrl: NOTRA_APP_URL,
-    connected: Boolean(record?.notraApiKey),
+    connected: Boolean(record?.notraApiKey || record?.notraRefreshToken),
+    connectedWithOAuth: Boolean(record?.notraRefreshToken),
     organizationName: record?.organizationName ?? null,
     projectId: record?.projectId ?? null,
     webAnalytics: Boolean(record?.webKey),
@@ -78,7 +80,30 @@ export default function Settings() {
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const navigation = useNavigation();
-  const busy = navigation.state !== "idle";
+  const revalidator = useRevalidator();
+  const shopify = useAppBridge();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const useApiKey = searchParams.get("method") === "api-key";
+  const busy = navigation.state !== "idle" || revalidator.state !== "idle";
+  const switchMethod = (method: "api-key" | null) =>
+    setSearchParams((params) => {
+      if (method) {
+        params.set("method", method);
+      } else {
+        params.delete("method");
+      }
+      return params;
+    });
+  const connectWithNotra = async () => {
+    const tab = window.open("", "_blank");
+    if (!tab) {
+      return;
+    }
+    tab.opener = null;
+    const url = new URL(NOTRA_OAUTH_START_PATH, window.location.origin);
+    url.searchParams.set("id_token", await shopify.idToken());
+    tab.location.href = url.toString();
+  };
   const catalogUrl = `https://${data.primaryHost ?? data.shop}${LLMS_TXT_PROXY_PATH}`;
   const editorUrl = themeEditorUrl(data.shop, data.apiKeyEnv);
 
@@ -90,7 +115,9 @@ export default function Settings() {
       <s-section heading="Notra account">
         {data.connected ? (
           <s-stack direction="block" gap="base">
-            <s-paragraph>{`Connected to the ${data.organizationName ?? "Notra"} workspace.`}</s-paragraph>
+            <s-paragraph>
+              {`Connected to the ${data.organizationName ?? "Notra"} workspace ${data.connectedWithOAuth ? "with your Notra login" : "with an API key"}.`}
+            </s-paragraph>
             <Form method="post">
               <input type="hidden" name="intent" value="select-project" />
               <s-stack direction="block" gap="base">
@@ -118,28 +145,52 @@ export default function Settings() {
               </s-button>
             </Form>
           </s-stack>
+        ) : useApiKey ? (
+          <s-stack direction="block" gap="base">
+            <Form method="post">
+              <input type="hidden" name="intent" value="save-key" />
+              <s-stack direction="block" gap="base">
+                <s-paragraph>
+                  Paste a Notra API key with read and write access. Create one under API Keys in the{" "}
+                  <s-link href={data.dashboardUrl} target="_blank">
+                    Notra dashboard
+                  </s-link>
+                  .
+                </s-paragraph>
+                <s-password-field label="API key" name="apiKey" placeholder="ntra_..." required />
+                <s-text-field
+                  label="Workspace ID or slug"
+                  name="organizationId"
+                  details="Only needed when the key belongs to more than one workspace."
+                />
+                <s-button type="submit" variant="primary" {...(busy ? { loading: true } : {})}>
+                  Connect
+                </s-button>
+              </s-stack>
+            </Form>
+            <s-button variant="tertiary" onClick={() => switchMethod(null)}>
+              Connect with your Notra login instead
+            </s-button>
+          </s-stack>
         ) : (
-          <Form method="post">
-            <input type="hidden" name="intent" value="save-key" />
-            <s-stack direction="block" gap="base">
-              <s-paragraph>
-                Paste a Notra API key with read and write access. Create one under API Keys in the{" "}
-                <s-link href={data.dashboardUrl} target="_blank">
-                  Notra dashboard
-                </s-link>
-                .
-              </s-paragraph>
-              <s-password-field label="API key" name="apiKey" placeholder="ntra_..." required />
-              <s-text-field
-                label="Workspace ID or slug"
-                name="organizationId"
-                details="Only needed when the key belongs to more than one workspace."
-              />
-              <s-button type="submit" variant="primary" {...(busy ? { loading: true } : {})}>
-                Connect
+          <s-stack direction="block" gap="base">
+            <s-paragraph>
+              Sign in to Notra in a new tab and choose the workspace for this store. Pick full access so the app can
+              create a project and set up tracking.
+            </s-paragraph>
+            <s-button variant="primary" onClick={connectWithNotra}>
+              Connect with Notra
+            </s-button>
+            <s-paragraph>After you approve access, come back to this page.</s-paragraph>
+            <s-stack direction="inline" gap="base">
+              <s-button onClick={() => revalidator.revalidate()} {...(busy ? { loading: true } : {})}>
+                I've connected
+              </s-button>
+              <s-button variant="tertiary" onClick={() => switchMethod("api-key")}>
+                Use an API key instead
               </s-button>
             </s-stack>
-          </Form>
+          </s-stack>
         )}
       </s-section>
 
