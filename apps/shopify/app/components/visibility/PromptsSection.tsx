@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
 import type { PromptsSectionProps, VisibilityActionResult } from "../../types/visibility";
-import { formatNumber } from "../../utils/format";
+import { plural } from "../../utils/plural";
 import { PromptActions } from "./PromptActions";
 import { VisibilityActionButton } from "./VisibilityActionButton";
 
@@ -85,38 +85,34 @@ export function PromptsSection({ prompts, answersComplete, suggestions, fetcher 
 
       {suggestions.length > 0 ? (
         <s-section heading="Suggested from your search queries">
-          <s-table>
-            <s-table-header-row>
-              <s-table-header listSlot="primary">Prompt</s-table-header>
-              <s-table-header format="numeric">Search clicks</s-table-header>
-              <s-table-header />
-            </s-table-header-row>
-            <s-table-body>
-              {suggestions.map((suggestion) => (
-                <s-table-row key={suggestion.id}>
-                  <s-table-cell>{suggestion.prompt}</s-table-cell>
-                  <s-table-cell>{formatNumber(suggestion.searchClicks)}</s-table-cell>
-                  <s-table-cell>
-                    <s-stack direction="inline" gap="small-200">
-                      <VisibilityActionButton
-                        command={{ intent: "accept-suggestion", suggestionId: suggestion.id }}
-                        fetcher={fetcher}
-                      >
-                        Track
-                      </VisibilityActionButton>
-                      <VisibilityActionButton
-                        variant="tertiary"
-                        command={{ intent: "dismiss-suggestion", suggestionId: suggestion.id }}
-                        fetcher={fetcher}
-                      >
-                        Dismiss
-                      </VisibilityActionButton>
-                    </s-stack>
-                  </s-table-cell>
-                </s-table-row>
-              ))}
-            </s-table-body>
-          </s-table>
+          <s-stack direction="block" gap="base">
+            {suggestions.map((suggestion, index) => (
+              <Fragment key={suggestion.id}>
+                {index > 0 ? <s-divider /> : null}
+                <s-grid gridTemplateColumns="1fr auto" gap="large" alignItems="center">
+                  <s-stack direction="block" gap="small-300">
+                    <s-text>{suggestion.prompt}</s-text>
+                    <s-text color="subdued">{plural(suggestion.searchClicks, "search click", "search clicks")}</s-text>
+                  </s-stack>
+                  <s-stack direction="inline" gap="small-200" alignItems="center">
+                    <VisibilityActionButton
+                      command={{ intent: "accept-suggestion", suggestionId: suggestion.id }}
+                      fetcher={fetcher}
+                    >
+                      Track
+                    </VisibilityActionButton>
+                    <VisibilityActionButton
+                      variant="tertiary"
+                      command={{ intent: "dismiss-suggestion", suggestionId: suggestion.id }}
+                      fetcher={fetcher}
+                    >
+                      Dismiss
+                    </VisibilityActionButton>
+                  </s-stack>
+                </s-grid>
+              </Fragment>
+            ))}
+          </s-stack>
         </s-section>
       ) : null}
     </>

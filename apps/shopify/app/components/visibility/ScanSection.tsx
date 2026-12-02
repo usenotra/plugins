@@ -36,7 +36,9 @@ export function ScanSection({ scan, engines }: ScanSectionProps) {
             </s-paragraph>
           ) : (
             <s-paragraph>
-              {`Last scan finished ${formatDate(scan.finishedAt ?? scan.startedAt)}. ${scan.summary.mentionCount} of ${scan.summary.completedChecks} answers mentioned your store.`}
+              {`Last scan finished ${formatDate(scan.finishedAt ?? scan.startedAt)}. `}
+              <s-text type="strong">{`${scan.summary.mentionCount} of ${scan.summary.completedChecks} answers`}</s-text>
+              {" mentioned your store."}
             </s-paragraph>
           )}
           <s-text color="subdued">
