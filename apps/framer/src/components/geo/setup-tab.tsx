@@ -30,6 +30,7 @@ function connectedNotice(result: ConnectProjectResult) {
 export function SetupTab({ config, hosts, organizationName, onChanged }: SetupTabProps) {
   const projects = useAppQuery(loadProjects);
   const [projectId, setProjectId] = useState(config?.projectId ?? "");
+  const [confirmingDisconnect, setConfirmingDisconnect] = useState(false);
   const { busy, run } = useAppAction();
   const allowed = useIsAllowedTo(...GEO_SETUP_METHODS);
 
@@ -53,6 +54,7 @@ export function SetupTab({ config, hosts, organizationName, onChanged }: SetupTa
         yield* geo.disconnect;
       }),
     );
+    setConfirmingDisconnect(false);
     if (result.ok) {
       framer.notify("Disconnected from Notra and removed the tracker.", { variant: "info" });
       onChanged();
@@ -114,9 +116,30 @@ export function SetupTab({ config, hosts, organizationName, onChanged }: SetupTa
         </p>
       </section>
 
-      <button className="danger" disabled={busy} onClick={disconnect} type="button">
-        Disconnect Notra
-      </button>
+      {confirmingDisconnect ? (
+        <section className="panel confirm">
+          <p className="hint">
+            {config
+              ? "Disconnecting removes notra.js from your site's custom code, so Notra stops counting visits after your next publish. It also signs you out of Notra in this browser."
+              : "Disconnecting signs you out of Notra in this browser."}
+          </p>
+          <div className="confirm-actions">
+            <button disabled={busy} onClick={() => setConfirmingDisconnect(false)} type="button">
+              Cancel
+            </button>
+            <button className="danger" disabled={busy} onClick={disconnect} type="button">
+              {busy ? <div className="framer-spinner" /> : "Disconnect"}
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
+          <p className="hint">Your Notra API key is stored only in this browser until you disconnect.</p>
+          <button className="danger" disabled={busy} onClick={() => setConfirmingDisconnect(true)} type="button">
+            Disconnect Notra
+          </button>
+        </>
+      )}
     </>
   );
 }

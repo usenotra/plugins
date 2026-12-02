@@ -1,7 +1,6 @@
 import type { NotraApiError } from "@notra-plugins/core/errors";
 import type { NotraProject } from "@notra-plugins/core/types/notra";
 import { NOTRA_REPORT_DAYS } from "@notra-plugins/core/policy";
-import { notraScriptTag } from "@usenotra/sdk/script";
 import type { Collection, Field } from "framer-plugin";
 import { Context, Effect, Layer, Option } from "effect";
 import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra";
@@ -17,6 +16,7 @@ import type { ConnectProjectResult, GeoReport, WebAnalyticsReport } from "../typ
 import type { ReadinessArticle, ReadinessCollectionOption, ReadinessReport } from "../types/readiness";
 import type { GeoConfig } from "../types/storage";
 import { bodyImagesHaveAlt, buildReadinessReport } from "../utils/readiness";
+import { trackerScriptTag } from "../utils/tracker";
 import { Account } from "./account";
 import { FramerApi, framerCall } from "./framer-api";
 import { PluginStorage } from "./plugin-storage";
@@ -98,7 +98,7 @@ export class Geo extends Context.Service<
           return yield* new TrackingUnavailable();
         }
 
-        const tag = notraScriptTag({
+        const tag = trackerScriptTag({
           webKey: setup.webKey,
           src: setup.webScript.url,
           api: setup.webScript.collectUrl ?? NOTRA_INGEST_COLLECT_URL,

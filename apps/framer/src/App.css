@@ -378,6 +378,20 @@ button.danger {
   color: var(--framer-color-text-danger, #e5484d);
 }
 
+.confirm {
+  margin-top: auto;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.confirm-actions button {
+  flex: 1;
+  margin-top: 0;
+}
+
 .tab {
   padding: 0 4px;
   font-size: 0.9em;
