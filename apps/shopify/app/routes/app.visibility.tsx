@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useEffect } from "react";
 import { useFetcher, useLoaderData, useRevalidator } from "react-router";
+import { ReportDaysPicker } from "../components/report-days-picker";
 import { CompetitorsSection } from "../components/visibility/CompetitorsSection";
 import { SCAN_REFRESH_MS } from "../constants/visibility";
 import { PromptsSection } from "../components/visibility/PromptsSection";
@@ -15,10 +16,11 @@ import { handleVisibilityIntent, loadVisibility } from "../services/visibility.s
 import { authenticate } from "../shopify.server";
 import type { VisibilityActionResult } from "../types/visibility";
 import { errorMessage } from "../utils/error-message";
+import { reportDays } from "../utils/report-days";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
-  return runApp(loadVisibility(session.shop));
+  return runApp(loadVisibility(session.shop, reportDays(request.url)));
 };
 
 export const action = async ({ request }: ActionFunctionArgs): Promise<VisibilityActionResult> => {
@@ -86,7 +88,13 @@ export default function Visibility() {
       {fetcher.data?.kind === "error" ? <s-banner tone="critical">{fetcher.data.error}</s-banner> : null}
       {fetcher.data?.kind === "done" ? <s-banner tone="success">{fetcher.data.notice}</s-banner> : null}
 
-      <ScanSection scan={report.scan} engines={report.engines} />
+      <s-stack direction="inline" justifyContent="end">
+        <s-box inlineSize="192px">
+          <ReportDaysPicker days={report.days} />
+        </s-box>
+      </s-stack>
+
+      <ScanSection scan={report.scan} engines={report.engines} days={report.days} />
       <PromptsSection
         prompts={report.prompts}
         answersComplete={report.answersComplete}
@@ -97,6 +105,7 @@ export default function Visibility() {
         competitors={report.competitors}
         ownMentions={report.ownMentions}
         storeHost={report.storeHost}
+        days={report.days}
         fetcher={fetcher}
       />
 

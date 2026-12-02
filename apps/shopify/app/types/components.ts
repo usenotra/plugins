@@ -17,3 +17,7 @@ export interface StatusBadge {
   tone: "success" | "critical" | "warning";
   label: string;
 }
+
+export interface ReportDaysPickerProps {
+  days: number;
+}

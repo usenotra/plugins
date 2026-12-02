@@ -1,11 +1,17 @@
 import type { NotraTrackerConfig } from "@notra-ecommerce/core/types/notra";
 import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { Context, Effect, Schema } from "effect";
-import { APP_METAFIELD_NAMESPACE, APP_METAFIELD_TRACKER_KEY } from "../constants/notra";
+import {
+  APP_METAFIELD_NAMESPACE,
+  APP_METAFIELD_TRACKER_KEY,
+  NOTRA_EMBED_BLOCK_TYPE,
+  THEME_SETTINGS_LEADING_COMMENT,
+} from "../constants/notra";
 import { GRAPHQL_PAGE_SIZE } from "../constants/shopify";
 import { ShopifyGraphqlError } from "../errors";
 import {
   ARTICLES_QUERY,
+  MAIN_THEME_SETTINGS_QUERY,
   METAFIELDS_DELETE_MUTATION,
   METAFIELDS_SET_MUTATION,
   PRODUCT_BY_HANDLE_QUERY,
@@ -16,12 +22,14 @@ import {
 import {
   ArticlesPage,
   GraphqlEnvelope,
+  MainThemeSettings,
   MetafieldsDelete,
   MetafieldsSet,
   ProductByHandle,
   ProductsPage,
   ShopInfo,
   StoreIndex,
+  ThemeSettingsData,
 } from "../schemas/shopify";
 import type { ArticleNodeData, ProductNodeData } from "../types/shopify";
 
@@ -61,6 +69,26 @@ const assertNoUserErrors = (operation: string, userErrors: ReadonlyArray<{ reado
 export const getShopInfo = adminQuery("shopInfo", SHOP_INFO_QUERY, ShopInfo).pipe(
   Effect.withSpan("ShopifyAdmin.getShopInfo"),
 );
+
+/** Whether the live theme has the Notra app embed turned on. */
+export const appEmbedEnabled = Effect.gen(function* () {
+  const result = yield* adminQuery("mainThemeSettings", MAIN_THEME_SETTINGS_QUERY, MainThemeSettings);
+  const content = result.themes.nodes[0]?.files.nodes[0]?.body.content;
+  if (!content) {
+    return false;
+  }
+  const settings = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(ThemeSettingsData))(
+    content.replace(THEME_SETTINGS_LEADING_COMMENT, ""),
+  ).pipe(
+    Effect.mapError((error) => new ShopifyGraphqlError({ operation: "mainThemeSettings", message: error.message })),
+  );
+  if (typeof settings.current === "string") {
+    return false;
+  }
+  return Object.values(settings.current.blocks ?? {}).some(
+    (block) => NOTRA_EMBED_BLOCK_TYPE.test(block.type) && block.disabled !== true,
+  );
+}).pipe(Effect.withSpan("ShopifyAdmin.appEmbedEnabled"));
 
 export const listProducts = Effect.fn("ShopifyAdmin.listProducts")(function* (limit: number) {
   const products: Array<ProductNodeData> = [];

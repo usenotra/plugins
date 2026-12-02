@@ -7,7 +7,7 @@ embedded = true
 automatically_update_urls_on_dev = true
 
 [access_scopes]
-scopes = "read_products,read_content,read_orders,read_legal_policies,write_app_proxy"
+scopes = "read_products,read_content,read_orders,read_legal_policies,read_themes,write_app_proxy"
 
 [auth]
 redirect_urls = ["https://shopify.usenotra.com/auth/callback"]

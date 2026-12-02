@@ -4,10 +4,11 @@ import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra-env.server";
 import { ProjectNotFound, ShopNotConnected } from "../errors";
 import { Crypto } from "./crypto.server";
 import { Database } from "./database.server";
+import { CLEARED_NOTRA_CREDENTIALS, notraAccessToken, revokeNotraOAuth } from "./notra-auth.server";
 import { deleteTrackerMetafield, getShopInfo, setTrackerMetafield } from "./shopify-admin.server";
 
 const CLEARED_CONNECTION = {
-  notraApiKey: null,
+  ...CLEARED_NOTRA_CREDENTIALS,
   organizationId: null,
   organizationName: null,
   projectId: null,
@@ -23,11 +24,14 @@ export const getShop = Effect.fn("Shop.get")(function* (shop: string) {
 
 export const workspaceForShop = Effect.fn("Shop.workspace")(function* (shop: string) {
   const record = yield* getShop(shop);
+  const clients = yield* NotraClients;
+  if (record?.notraRefreshToken) {
+    return { record, workspace: clients.forCredentials({ apiKey: yield* notraAccessToken(shop) }) };
+  }
   if (!record?.notraApiKey) {
     return yield* new ShopNotConnected({ shop });
   }
   const crypto = yield* Crypto;
-  const clients = yield* NotraClients;
   const apiKey = yield* crypto.decrypt(record.notraApiKey);
   return {
     record,
@@ -100,8 +104,16 @@ export const selectProject = Effect.fn("Shop.selectProject")(function* (shop: st
   return { project, domains, webAnalytics: Boolean(ingest.webKey) };
 });
 
+const revokeStoredOAuth = Effect.fn("Shop.revokeOAuth")(function* (shop: string) {
+  const record = yield* getShop(shop);
+  if (record?.notraRefreshToken) {
+    yield* revokeNotraOAuth(record.notraRefreshToken);
+  }
+});
+
 export const disconnectNotra = Effect.fn("Shop.disconnect")(function* (shop: string) {
   const db = yield* Database;
+  yield* revokeStoredOAuth(shop).pipe(Effect.ignore);
   const info = yield* getShopInfo;
   yield* deleteTrackerMetafield(info.currentAppInstallation.id).pipe(Effect.ignore);
   yield* db.use("shop.update", (client) => client.shop.update({ where: { shop }, data: CLEARED_CONNECTION }));
@@ -109,6 +121,7 @@ export const disconnectNotra = Effect.fn("Shop.disconnect")(function* (shop: str
 
 export const deleteSessionsAndCredentials = Effect.fn("Shop.uninstall")(function* (shop: string) {
   const db = yield* Database;
+  yield* revokeStoredOAuth(shop).pipe(Effect.ignore);
   yield* db.use("shop.uninstall", (client) =>
     client.$transaction([client.session.deleteMany({ where: { shop } }), client.shop.deleteMany({ where: { shop } })]),
   );

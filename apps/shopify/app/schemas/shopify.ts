@@ -116,3 +116,26 @@ export const OrderWebhook = Schema.Struct({
 });
 
 export const ScopesUpdateWebhook = Schema.Struct({ current: Schema.Array(Schema.String) });
+
+export const MainThemeSettings = Schema.Struct({
+  themes: Schema.Struct({
+    nodes: Schema.Array(
+      Schema.Struct({
+        files: Schema.Struct({
+          nodes: Schema.Array(Schema.Struct({ body: Schema.Struct({ content: Schema.optional(Schema.String) }) })),
+        }),
+      }),
+    ),
+  }),
+});
+
+export const ThemeSettingsData = Schema.Struct({
+  current: Schema.Union([
+    Schema.String,
+    Schema.Struct({
+      blocks: Schema.optional(
+        Schema.Record(Schema.String, Schema.Struct({ type: Schema.String, disabled: Schema.optional(Schema.Boolean) })),
+      ),
+    }),
+  ]),
+});

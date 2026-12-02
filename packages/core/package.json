@@ -13,6 +13,7 @@
     "./llms": "./src/llms/build.ts",
     "./notra": "./src/notra/notra-clients.ts",
     "./notra-ingest": "./src/notra/geo-ingest.ts",
+    "./notra-oauth": "./src/notra/notra-oauth.ts",
     "./plugin-policy.json": "./data/plugin-policy.json",
     "./policy": "./src/constants/policy.ts",
     "./robots": "./src/utils/robots.ts",
