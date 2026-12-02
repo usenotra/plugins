@@ -21,12 +21,9 @@ export const importCollection = Effect.fn("importCollection")(function* (
   const account = yield* Account;
   const cms = yield* CmsSync;
 
-  const credentials = yield* storage.credentialsForCollection(collection);
+  const credentials = yield* storage.getCredentials;
   if (Option.isNone(credentials)) {
     return yield* new NotConnected();
-  }
-  if (Option.isNone(yield* storage.getCredentials)) {
-    yield* storage.saveCredentials(credentials.value);
   }
 
   const source = yield* cms.loadSource(

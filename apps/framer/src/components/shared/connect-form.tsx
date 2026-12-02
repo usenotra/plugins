@@ -65,7 +65,8 @@ export function ConnectForm({ description, onConnected }: ConnectFormProps) {
           <a href={NOTRA_DASHBOARD_URL} rel="noopener noreferrer" target="_blank">
             Notra dashboard
           </a>
-          . The workspace is only needed when the key belongs to more than one.
+          . The workspace is only needed when the key belongs to more than one. Your key stays in this browser and isn't
+          shared with collaborators.
         </p>
         <button disabled={!apiKey.trim() || busy} type="submit">
           {busy ? <div className="framer-spinner" /> : "Connect"}

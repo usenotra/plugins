@@ -1,11 +1,14 @@
 import type { ProtectedMethod } from "framer-plugin";
 
 export const PROJECT_KEYS = {
-  credentials: "notraCredentials",
   geo: "notraGeo",
 } as const;
 
+/** Credentials live in this browser's storage on the plugin origin, one entry per Framer project. */
+export const LOCAL_CREDENTIALS_PREFIX = "notra:credentials:";
+
 export const COLLECTION_KEYS = {
+  /** Removed: the first plugin version stored the API key here. Kept only to delete it. */
   legacyApiKey: "apiKey",
   allowDrafts: "allowDrafts",
   dataSourceId: "dataSourceId",

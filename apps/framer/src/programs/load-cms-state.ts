@@ -5,8 +5,9 @@ import { PluginStorage } from "../services/plugin-storage";
 
 export const loadCmsState = Effect.fn("loadCmsState")(function* (collection: ManagedCollection) {
   const storage = yield* PluginStorage;
+  yield* storage.removeSharedSecrets(collection);
   const [credentials, settings, existingFields] = yield* Effect.all([
-    storage.credentialsForCollection(collection),
+    storage.getCredentials,
     storage.getCollectionSettings(collection),
     framerCall("read collection fields", () => collection.getFields()),
   ]);

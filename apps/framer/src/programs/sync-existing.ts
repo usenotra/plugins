@@ -15,8 +15,9 @@ export const syncExistingCollection = Effect.fn("syncExistingCollection")(functi
   const account = yield* Account;
   const cms = yield* CmsSync;
 
+  yield* storage.removeSharedSecrets(collection);
   const settings = yield* storage.getCollectionSettings(collection);
-  const credentials = yield* storage.credentialsForCollection(collection);
+  const credentials = yield* storage.getCredentials;
   const { contentType, slugFieldId } = settings;
   if (!(contentType && slugFieldId && SLUG_FIELD_IDS.includes(slugFieldId)) || Option.isNone(credentials)) {
     return false;

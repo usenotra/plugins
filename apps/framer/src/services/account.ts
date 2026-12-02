@@ -19,7 +19,7 @@ export class Account extends Context.Service<
     readonly connect: (
       apiKey: string,
       organizationId: string | null,
-    ) => Effect.Effect<ConnectedAccount, FramerError | MissingPermission | NotraApiError>;
+    ) => Effect.Effect<ConnectedAccount, FramerError | NotraApiError>;
     readonly disconnect: Effect.Effect<void, FramerError | MissingPermission>;
   }
 >()("@notra-plugins/framer/services/Account") {

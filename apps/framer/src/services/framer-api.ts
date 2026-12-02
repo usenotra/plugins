@@ -28,7 +28,7 @@ export class FramerApi extends Context.Service<
       setProjectData: (key, value) =>
         framer.isAllowedTo("setPluginData")
           ? framerCall("save plugin data", () => framer.setPluginData(key, value))
-          : Effect.fail(new MissingPermission({ action: "save the Notra connection" })),
+          : Effect.fail(new MissingPermission({ action: "change the Notra tracking settings" })),
       getProjectInfo: framerCall("read the project", () => framer.getProjectInfo()),
       getPublishInfo: framerCall("read publish info", () => framer.getPublishInfo()),
       setCustomCode: (location, html) =>
