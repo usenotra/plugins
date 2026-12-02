@@ -11,6 +11,7 @@ import {
   NOTRA_OAUTH_REFRESH_LEASE_MS,
   NOTRA_OAUTH_REFRESH_POLL_MS,
   NOTRA_OAUTH_REFRESH_POLLS,
+  NOTRA_OAUTH_REFRESH_TIMEOUT_MS,
   NOTRA_OAUTH_STATE_TTL_MS,
 } from "../constants/notra";
 import { ShopNotConnected } from "../errors";
@@ -195,11 +196,16 @@ export const notraAccessToken = Effect.fn("NotraAuth.accessToken")(function* (sh
     const { clientId } = yield* oauthClient();
     const oauth = yield* NotraOAuth;
     const refreshToken = yield* crypto.decrypt(previousRefreshToken);
-    const refreshed = yield* oauth
-      .refresh({ clientId, refreshToken })
-      .pipe(
-        Effect.catchTag("NotraOAuthError", (error) => (error.rejected ? Effect.succeed(null) : Effect.fail(error))),
-      );
+    const refreshed = yield* oauth.refresh({ clientId, refreshToken }).pipe(
+      Effect.timeoutOrElse({
+        duration: Duration.millis(NOTRA_OAUTH_REFRESH_TIMEOUT_MS),
+        orElse: () =>
+          Effect.fail(
+            new NotraOAuthError({ rejected: false, message: "Notra took too long to refresh the connection." }),
+          ),
+      }),
+      Effect.catchTag("NotraOAuthError", (error) => (error.rejected ? Effect.succeed(null) : Effect.fail(error))),
+    );
     const data = {
       ...(refreshed ? yield* encryptTokens(refreshed) : CLEARED_NOTRA_CREDENTIALS),
       notraRefreshLockedUntil: null,
