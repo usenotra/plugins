@@ -1,6 +1,11 @@
 import { framer, type ManagedCollection } from "framer-plugin";
 import { Context, Effect, Layer, Option, Schema } from "effect";
-import { COLLECTION_KEYS, LOCAL_CREDENTIALS_PREFIX, PROJECT_KEYS } from "../constants/plugin";
+import {
+  COLLECTION_KEYS,
+  LEGACY_COLLECTION_KEY_TO_CLEAR,
+  LOCAL_CREDENTIALS_PREFIX,
+  PROJECT_KEYS,
+} from "../constants/plugin";
 import type { FramerError, MissingPermission } from "../errors";
 import { StoredCredentialsJson, StoredGeoConfigJson } from "../schemas/storage";
 import type { CollectionSettings, GeoConfig, StoredCredentialsValue } from "../types/storage";
@@ -84,15 +89,14 @@ export class PluginStorage extends Context.Service<
 
       const removeSharedSecrets = (collection: ManagedCollection) =>
         Effect.gen(function* () {
-          if (framer.isAllowedTo("ManagedCollection.setPluginData")) {
-            const legacyKey = yield* framerCall("read collection data", () =>
-              collection.getPluginData(COLLECTION_KEYS.legacyApiKey),
+          if (!framer.isAllowedTo("ManagedCollection.setPluginData")) {
+            return;
+          }
+          const keys = yield* framerCall("list collection data", () => collection.getPluginDataKeys());
+          if (keys.includes(LEGACY_COLLECTION_KEY_TO_CLEAR)) {
+            yield* framerCall("clear the old API key", () =>
+              collection.setPluginData(LEGACY_COLLECTION_KEY_TO_CLEAR, null),
             );
-            if (legacyKey) {
-              yield* framerCall("save collection data", () =>
-                collection.setPluginData(COLLECTION_KEYS.legacyApiKey, null),
-              );
-            }
           }
         }).pipe(Effect.ignore, Effect.withSpan("PluginStorage.removeSharedSecrets"));
 

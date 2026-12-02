@@ -4,12 +4,16 @@ export const PROJECT_KEYS = {
   geo: "notraGeo",
 } as const;
 
+/**
+ * The collection plugin-data key where plugin version 0.0.3 kept the API key. This version never writes a
+ * value to it; it only clears it.
+ */
+export const LEGACY_COLLECTION_KEY_TO_CLEAR = "apiKey";
+
 /** Credentials live in this browser's storage on the plugin origin, one entry per Framer project. */
 export const LOCAL_CREDENTIALS_PREFIX = "notra:credentials:";
 
 export const COLLECTION_KEYS = {
-  /** Removed: the first plugin version stored the API key here. Kept only to delete it. */
-  legacyApiKey: "apiKey",
   allowDrafts: "allowDrafts",
   dataSourceId: "dataSourceId",
   slugFieldId: "slugFieldId",
