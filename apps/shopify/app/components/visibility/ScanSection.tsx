@@ -6,15 +6,24 @@ import { plural } from "../../utils/plural";
 export function ScanSection({ scan, engines }: ScanSectionProps) {
   return (
     <>
-      <s-section heading="Latest scan">
+      <s-section>
         <s-stack direction="block" gap="base">
+          <s-stack direction="inline" justifyContent="space-between" alignItems="center">
+            <s-heading>Latest scan</s-heading>
+            {scan?.status === "running" ? (
+              <s-badge tone="warning">Running</s-badge>
+            ) : scan?.status === "failed" ? (
+              <s-badge tone="critical">Failed</s-badge>
+            ) : scan ? (
+              <s-badge tone="success">Done</s-badge>
+            ) : null}
+          </s-stack>
           {scan === null ? (
             <s-paragraph>
               No scans yet. Add a few prompts, then run your first scan from the top of the page.
             </s-paragraph>
           ) : scan.status === "running" ? (
             <s-paragraph>
-              <s-badge tone="warning">Running</s-badge>{" "}
               {`Started ${formatDate(scan.startedAt)}. ${
                 scan.summary.plannedChecks === null
                   ? `${plural(scan.summary.completedChecks, "answer", "answers")} collected.`
@@ -23,12 +32,10 @@ export function ScanSection({ scan, engines }: ScanSectionProps) {
             </s-paragraph>
           ) : scan.status === "failed" ? (
             <s-paragraph>
-              <s-badge tone="critical">Failed</s-badge>{" "}
               {`The last scan, ${formatDate(scan.startedAt)}, failed: ${scan.errorMessage ?? "unknown error"}`}
             </s-paragraph>
           ) : (
             <s-paragraph>
-              <s-badge tone="success">Done</s-badge>{" "}
               {`Last scan finished ${formatDate(scan.finishedAt ?? scan.startedAt)}. ${scan.summary.mentionCount} of ${scan.summary.completedChecks} answers mentioned your store.`}
             </s-paragraph>
           )}
