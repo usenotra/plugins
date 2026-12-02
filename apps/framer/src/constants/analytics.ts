@@ -10,3 +10,4 @@ export const SOURCE_GROUP_LABELS: Readonly<Record<string, string>> = {
   social: "Social",
   other: "Other",
 };
+export const UNKNOWN_LABEL = "Unknown";

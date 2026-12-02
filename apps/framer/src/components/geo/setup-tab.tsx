@@ -82,6 +82,9 @@ export function SetupTab({ config, hosts, organizationName, onChanged }: SetupTa
                   </option>
                 ))
               : null}
+            {projects.state.status !== "success" && config ? (
+              <option value={config.projectId}>{config.projectName}</option>
+            ) : null}
             <option value={Geo.NEW_PROJECT}>Create a new project</option>
           </select>
         </label>

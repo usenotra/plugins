@@ -98,13 +98,15 @@ export function OverviewTab() {
               </tr>
             </thead>
             <tbody>
-              {visibility.engines.map((engine) => (
-                <tr key={engine.engine}>
-                  <td>{engine.engine}</td>
-                  <td className="numeric">{formatPercent(engine.mentionRate)}</td>
-                  <td className="numeric">{formatNumber(engine.citations)}</td>
-                </tr>
-              ))}
+              {[...visibility.engines]
+                .sort((a, b) => b.mentionRate - a.mentionRate)
+                .map((engine) => (
+                  <tr key={engine.engine}>
+                    <td>{engine.engine}</td>
+                    <td className="numeric">{formatPercent(engine.mentionRate)}</td>
+                    <td className="numeric">{formatNumber(engine.citations)}</td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </section>

@@ -1,3 +1,4 @@
+import { UNKNOWN_LABEL } from "../constants/analytics";
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
 export function percentChange(value: number, previous: number) {
@@ -8,6 +9,9 @@ export function percentChange(value: number, previous: number) {
 }
 
 export function countryName(code: string) {
+  if (!code.trim()) {
+    return UNKNOWN_LABEL;
+  }
   try {
     return countryNames.of(code.toUpperCase()) ?? code;
   } catch {
@@ -16,7 +20,7 @@ export function countryName(code: string) {
 }
 
 export function capitalize(value: string) {
-  return value ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : value;
+  return value.trim() ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : UNKNOWN_LABEL;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
