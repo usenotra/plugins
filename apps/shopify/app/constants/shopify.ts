@@ -5,5 +5,6 @@ export const ORDER_BACKFILL_DAYS = 60;
 export const ORDER_BACKFILL_LIMIT = 2500;
 export const LLMS_PRODUCT_LIMIT = 250;
 export const LLMS_ARTICLE_LIMIT = 100;
-export const ATTRIBUTION_SUMMARY_DAYS = 30;
 export const LLMS_CACHE_MS = 5 * 60 * 1000;
+export const REPORT_DAY_OPTIONS: ReadonlyArray<number> = [7, 30, 90];
+export const REPORT_DAYS_PARAM = "days";

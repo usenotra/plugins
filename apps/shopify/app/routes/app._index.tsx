@@ -1,11 +1,10 @@
-import { NOTRA_REPORT_DAYS } from "@notra-ecommerce/core/policy";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { Effect } from "effect";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
+import { ReportDaysPicker } from "../components/report-days-picker";
 import { ScoreBadge } from "../components/score-badge";
 import { NOTRA_APP_URL } from "../constants/notra-env.server";
-import { ATTRIBUTION_SUMMARY_DAYS } from "../constants/shopify";
 import { runApp } from "../runtime.server";
 import { attributionSummary } from "../services/attribution.server";
 import { latestReport } from "../services/scans.server";
@@ -14,16 +13,16 @@ import { authenticate } from "../shopify.server";
 import { errorMessage } from "../utils/error-message";
 import { formatMoney, formatNumber, formatPercent } from "../utils/format";
 import { plural } from "../utils/plural";
+import { reportDays } from "../utils/report-days";
 import { themeEditorUrl } from "../utils/theme-editor";
 import { engineLabels } from "../utils/visibility";
 
-const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string) {
+const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string, days: number) {
   const { record, workspace } = yield* workspaceForShop(shop);
   const projectId = record.projectId;
   if (!projectId) {
     return null;
   }
-  const days = NOTRA_REPORT_DAYS;
   const trafficParams = { projectId, days, ...(record.primaryHost ? { host: record.primaryHost } : {}) };
   const { traffic, aiVisitors, visibility, engines } = yield* Effect.all(
     {
@@ -56,6 +55,7 @@ const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string) {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shop = session.shop;
+  const days = reportDays(request.url);
   const data = await runApp(
     Effect.all(
       {
@@ -63,8 +63,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         crawl: latestReport(shop, "crawl"),
         products: latestReport(shop, "products"),
         blog: latestReport(shop, "blog"),
-        revenue: attributionSummary(shop, ATTRIBUTION_SUMMARY_DAYS),
-        notra: loadNotra(shop).pipe(
+        revenue: attributionSummary(shop, days),
+        notra: loadNotra(shop, days).pipe(
           Effect.catchTag("ShopNotConnected", () => Effect.succeed(null)),
           Effect.catch((error) =>
             Effect.succeed({
@@ -81,6 +81,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   );
 
   return {
+    days,
     connected: Boolean(data.record?.projectId),
     projectName: data.record?.projectName ?? null,
     editorUrl: themeEditorUrl(shop, process.env.SHOPIFY_API_KEY ?? ""),
@@ -112,6 +113,12 @@ export default function Overview() {
         </s-banner>
       ) : null}
       {data.notra?.error ? <s-banner tone="warning">{data.notra.error}</s-banner> : null}
+
+      <s-stack direction="inline" justifyContent="end">
+        <s-box inlineSize="192px">
+          <ReportDaysPicker days={data.days} />
+        </s-box>
+      </s-stack>
 
       <s-section heading="Readiness">
         <s-table>
@@ -149,7 +156,7 @@ export default function Overview() {
       </s-section>
 
       {traffic ? (
-        <s-section heading="AI traffic, last 30 days">
+        <s-section heading={`AI traffic, last ${data.days} days`}>
           <s-stack direction="block" gap="base">
             <s-grid gridTemplateColumns="1fr 1fr 1fr" gap="base">
               <s-box padding="base" border="base" borderRadius="base">
@@ -190,7 +197,7 @@ export default function Overview() {
       ) : null}
 
       {visibility && visibility.engines.length > 0 ? (
-        <s-section heading={`AI visibility, last ${NOTRA_REPORT_DAYS} days`}>
+        <s-section heading={`AI visibility, last ${data.days} days`}>
           <s-table>
             <s-table-header-row>
               <s-table-header listSlot="primary">Assistant</s-table-header>
@@ -212,7 +219,7 @@ export default function Overview() {
         </s-section>
       ) : null}
 
-      <s-section heading={`Orders from AI assistants, last ${ATTRIBUTION_SUMMARY_DAYS} days`}>
+      <s-section heading={`Orders from AI assistants, last ${data.days} days`}>
         {data.revenue.sources.length === 0 ? (
           <s-paragraph>
             None matched yet. <s-link href="/app/revenue">Import past orders</s-link>

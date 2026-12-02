@@ -1,9 +1,8 @@
-import { NOTRA_REPORT_DAYS } from "@notra-ecommerce/core/policy";
 import type { ScanSectionProps } from "../../types/visibility";
 import { formatDate, formatNumber, formatPercent } from "../../utils/format";
 import { plural } from "../../utils/plural";
 
-export function ScanSection({ scan, engines }: ScanSectionProps) {
+export function ScanSection({ scan, engines, days }: ScanSectionProps) {
   return (
     <>
       <s-section>
@@ -49,7 +48,7 @@ export function ScanSection({ scan, engines }: ScanSectionProps) {
       </s-section>
 
       {engines.length > 0 ? (
-        <s-section heading={`By assistant, last ${NOTRA_REPORT_DAYS} days`}>
+        <s-section heading={`By assistant, last ${days} days`}>
           <s-table>
             <s-table-header-row>
               <s-table-header listSlot="primary">Assistant</s-table-header>

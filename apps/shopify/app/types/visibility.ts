@@ -29,6 +29,7 @@ export interface AnswerBadge {
 export type VisibilityEngine = GetGeoVisibilityOverviewResult["engines"][number] & { label: string };
 
 export interface VisibilityReport {
+  days: number;
   scan: ListGeoScansResult["scans"][number] | null;
   engines: VisibilityEngine[];
   prompts: { id: string; prompt: string; enabled: boolean; auto: boolean; answers: AnswerBadge[] }[];
@@ -42,13 +43,13 @@ export interface VisibilityReport {
 
 export type VisibilityPage = { report: VisibilityReport; error: null } | { report: null; error: string | null };
 
-export type ScanSectionProps = Pick<VisibilityReport, "scan" | "engines">;
+export type ScanSectionProps = Pick<VisibilityReport, "scan" | "engines" | "days">;
 
 export type PromptsSectionProps = Pick<VisibilityReport, "prompts" | "answersComplete" | "suggestions"> & {
   fetcher: VisibilityFetcher;
 };
 
-export type CompetitorsSectionProps = Pick<VisibilityReport, "competitors" | "ownMentions" | "storeHost"> & {
+export type CompetitorsSectionProps = Pick<VisibilityReport, "competitors" | "ownMentions" | "storeHost" | "days"> & {
   fetcher: VisibilityFetcher;
 };
 
