@@ -1,5 +1,5 @@
 {
-  "name": "@notra-ecommerce/woocommerce",
+  "name": "@notra-plugins/woocommerce",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -8,7 +8,7 @@
     "lint": "bun scripts/lint-php.ts"
   },
   "devDependencies": {
-    "@notra-ecommerce/core": "workspace:*",
+    "@notra-plugins/core": "workspace:*",
     "@php-wasm/cli": "3.1.67"
   }
 }

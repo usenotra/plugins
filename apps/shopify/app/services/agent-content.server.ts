@@ -1,7 +1,7 @@
-import { htmlToMarkdown } from "@notra-ecommerce/core/html-text";
-import { buildLlmsTxt, markdownLabel } from "@notra-ecommerce/core/llms";
-import { GeoIngest } from "@notra-ecommerce/core/notra-ingest";
-import type { GeoRequestPayload } from "@notra-ecommerce/core/types/notra";
+import { htmlToMarkdown } from "@notra-plugins/core/html-text";
+import { buildLlmsTxt, markdownLabel } from "@notra-plugins/core/llms";
+import { GeoIngest } from "@notra-plugins/core/notra-ingest";
+import type { GeoRequestPayload } from "@notra-plugins/core/types/notra";
 import type { Shop } from "@prisma/client";
 import { Clock, DateTime, Effect } from "effect";
 import { APP_PROXY_PREFIX } from "../constants/notra";

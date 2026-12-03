@@ -1,0 +1,6 @@
+{
+  "id": "8dd854",
+  "name": "Notra",
+  "modes": ["canvas", "configureManagedCollection", "syncManagedCollection"],
+  "icon": "/icon.svg"
+}

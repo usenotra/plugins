@@ -1,7 +1,7 @@
 import type { ReadinessCheck, ReadinessItem, ReadinessReport } from "../types/readiness";
 import { isPublishedOnline } from "./product";
 import type { ArticleNodeData, ProductNodeData } from "../types/shopify";
-import { countTags, stripHtml, wordCount } from "@notra-ecommerce/core/html-text";
+import { countTags, stripHtml, wordCount } from "@notra-plugins/core/html-text";
 
 function numericId(gid: string) {
   return gid.split("/").pop() ?? gid;

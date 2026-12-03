@@ -1,4 +1,12 @@
-import type { ListGeoPromptResultSummariesResult } from "@usenotra/sdk";
+import type {
+  GetGeoTrafficOverviewResult,
+  GetGeoVisibilityOverviewResult,
+  GetGeoWebAnalyticsBreakdownsResult,
+  GetGeoWebAnalyticsResult,
+  ListGeoPromptResultSummariesResult,
+  ListPostsResult,
+  ListProjectsResult,
+} from "@usenotra/sdk";
 
 export type { GeoRequestPayload } from "@usenotra/sdk/geo";
 
@@ -19,3 +27,11 @@ export interface TrackedDomainsResult {
 }
 
 export type GeoPromptResultSummary = ListGeoPromptResultSummariesResult["results"][number];
+
+export type NotraPostList = ListPostsResult;
+export type NotraPost = ListPostsResult["posts"][number];
+export type NotraProject = ListProjectsResult["projects"][number];
+export type NotraTrafficOverview = GetGeoTrafficOverviewResult;
+export type NotraVisibilityOverview = GetGeoVisibilityOverviewResult;
+export type NotraWebAnalytics = GetGeoWebAnalyticsResult;
+export type NotraWebAnalyticsBreakdowns = GetGeoWebAnalyticsBreakdownsResult;

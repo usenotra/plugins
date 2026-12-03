@@ -1,4 +1,4 @@
-import { classifyAiSource } from "@notra-ecommerce/core/ai-source";
+import { classifyAiSource } from "@notra-plugins/core/ai-source";
 import { DateTime, Effect } from "effect";
 import { GRAPHQL_PAGE_SIZE, ORDER_BACKFILL_DAYS, ORDER_BACKFILL_LIMIT } from "../constants/shopify";
 import { ORDERS_QUERY } from "../graphql/admin";

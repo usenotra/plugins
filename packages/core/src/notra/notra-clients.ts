@@ -8,6 +8,11 @@ type GeoOperation = {
   [K in keyof GeoClient]: GeoClient[K] extends (...args: never[]) => Promise<unknown> ? K : never;
 }[keyof GeoClient];
 
+type ContentClient = Notra["content"];
+type ContentOperation = {
+  [K in keyof ContentClient]: ContentClient[K] extends (...args: never[]) => Promise<unknown> ? K : never;
+}[keyof ContentClient];
+
 const toNotraApiError = (cause: unknown) =>
   cause instanceof NotraAPIError
     ? new NotraApiError({ status: cause.status, message: cause.message, recovery: cause.recovery ?? null })
@@ -26,6 +31,17 @@ const makeWorkspace = (notra: Notra) => {
           notra.geo,
           args,
         ) as Promise<Awaited<ReturnType<GeoClient[K]>>>,
+      catch: toNotraApiError,
+    }).pipe(Effect.withSpan(`Notra.${operation}`));
+
+  /** Calls a content endpoint of the SDK by its operation name, with Notra errors mapped to `NotraApiError`. */
+  const content = <K extends ContentOperation>(operation: K, ...args: Parameters<ContentClient[K]>) =>
+    Effect.tryPromise({
+      try: () =>
+        (notra.content[operation] as (...params: Parameters<ContentClient[K]>) => ReturnType<ContentClient[K]>).apply(
+          notra.content,
+          args,
+        ) as Promise<Awaited<ReturnType<ContentClient[K]>>>,
       catch: toNotraApiError,
     }).pipe(Effect.withSpan(`Notra.${operation}`));
 
@@ -62,7 +78,7 @@ const makeWorkspace = (notra: Notra) => {
     return { updated: true, reason: "added" };
   });
 
-  return { geo, addTrackedDomains };
+  return { geo, content, addTrackedDomains };
 };
 
 export type NotraWorkspace = ReturnType<typeof makeWorkspace>;
@@ -72,8 +88,8 @@ export class NotraClients extends Context.Service<
   {
     forCredentials(credentials: NotraCredentials): NotraWorkspace;
   }
->()("@notra-ecommerce/core/notra/NotraClients") {
-  static readonly layer = (userAgent: string) =>
+>()("@notra-plugins/core/notra/NotraClients") {
+  static readonly layer = (userAgent?: string) =>
     Layer.effect(
       NotraClients,
       Effect.gen(function* () {
@@ -85,7 +101,7 @@ export class NotraClients extends Context.Service<
                 apiKey: credentials.apiKey,
                 organization: credentials.organizationId,
                 baseUrl: Option.getOrUndefined(baseUrl),
-                headers: { "user-agent": userAgent },
+                headers: userAgent ? { "user-agent": userAgent } : undefined,
               }),
             ),
         });

@@ -1,5 +1,5 @@
-import { CrawlChecker } from "@notra-ecommerce/core/crawl";
-import type { CrawlReport, CrawlSamplePage } from "@notra-ecommerce/core/types/crawl";
+import { CrawlChecker } from "@notra-plugins/core/crawl";
+import type { CrawlReport, CrawlSamplePage } from "@notra-plugins/core/types/crawl";
 import { Effect, Option, Schema } from "effect";
 import { SHOPIFY_PASSWORD_MARKERS } from "../constants/notra";
 import { ARTICLE_SCAN_LIMIT, PRODUCT_SCAN_LIMIT } from "../constants/shopify";

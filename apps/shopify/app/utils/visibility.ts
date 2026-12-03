@@ -1,4 +1,4 @@
-import type { GeoPromptResultSummary } from "@notra-ecommerce/core/types/notra";
+import type { GeoPromptResultSummary } from "@notra-plugins/core/types/notra";
 import type { ListGeoEnginesResult } from "@usenotra/sdk";
 import type { AnswerBadge } from "../types/visibility";
 

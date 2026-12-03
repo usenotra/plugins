@@ -1,5 +1,5 @@
 {
-  "name": "ecommerce-plugins",
+  "name": "plugins",
   "private": true,
   "workspaces": [
     "apps/*",

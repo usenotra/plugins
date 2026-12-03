@@ -1,12 +1,12 @@
-import { NotraApiError } from "@notra-ecommerce/core/errors";
-import type { NotraWorkspace } from "@notra-ecommerce/core/notra";
+import { NotraApiError } from "@notra-plugins/core/errors";
+import type { NotraWorkspace } from "@notra-plugins/core/notra";
 import {
   GEO_ANSWER_PAGE_LIMIT,
   GEO_ANSWER_PAGE_SIZE,
   GEO_PROMPT_MAX_LENGTH,
   GEO_PROMPT_MIN_LENGTH,
-} from "@notra-ecommerce/core/policy";
-import type { GeoPromptResultSummary } from "@notra-ecommerce/core/types/notra";
+} from "@notra-plugins/core/policy";
+import type { GeoPromptResultSummary } from "@notra-plugins/core/types/notra";
 import { Effect, Option, Schema } from "effect";
 import { NOTRA_APP_URL } from "../constants/notra-env.server";
 import { SCAN_RUNNING_STATUS } from "../constants/visibility";

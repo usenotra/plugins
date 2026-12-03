@@ -8,7 +8,7 @@ export class GeoIngest extends Context.Service<
   {
     send(token: string, payload: GeoRequestPayload): Effect.Effect<void, GeoIngestError>;
   }
->()("@notra-ecommerce/core/notra/GeoIngest") {
+>()("@notra-plugins/core/notra/GeoIngest") {
   static readonly layer = Layer.effect(
     GeoIngest,
     Effect.gen(function* () {

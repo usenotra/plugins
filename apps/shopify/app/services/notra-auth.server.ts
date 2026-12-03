@@ -1,6 +1,6 @@
-import { NotraClients } from "@notra-ecommerce/core/notra";
-import { createPkce, NotraOAuth } from "@notra-ecommerce/core/notra-oauth";
-import { NotraOAuthError } from "@notra-ecommerce/core/errors";
+import { NotraClients } from "@notra-plugins/core/notra";
+import { createPkce, NotraOAuth } from "@notra-plugins/core/notra-oauth";
+import { NotraOAuthError } from "@notra-plugins/core/errors";
 import { randomBytes } from "node:crypto";
 import { Clock, Config, Duration, Effect, Schema } from "effect";
 import {
@@ -18,7 +18,7 @@ import { ShopNotConnected } from "../errors";
 import { NotraOAuthState } from "../schemas/notra-oauth";
 import { Crypto } from "./crypto.server";
 import { Database } from "./database.server";
-import type { NotraOAuthTokens } from "@notra-ecommerce/core/types/notra-oauth";
+import type { NotraOAuthTokens } from "@notra-plugins/core/types/notra-oauth";
 
 export const CLEARED_NOTRA_CREDENTIALS = {
   notraApiKey: null,

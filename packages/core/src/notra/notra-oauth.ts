@@ -52,7 +52,7 @@ export class NotraOAuth extends Context.Service<
     refresh(input: NotraOAuthRefresh): Effect.Effect<NotraOAuthTokens, NotraOAuthError>;
     revoke(input: NotraOAuthRefresh): Effect.Effect<void>;
   }
->()("@notra-ecommerce/core/notra/NotraOAuth") {
+>()("@notra-plugins/core/notra/NotraOAuth") {
   static readonly layer = Layer.effect(
     NotraOAuth,
     Effect.gen(function* () {

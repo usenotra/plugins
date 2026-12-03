@@ -1,4 +1,4 @@
-import { NOTRA_REPORT_DAYS } from "@notra-ecommerce/core/policy";
+import { NOTRA_REPORT_DAYS } from "@notra-plugins/core/policy";
 import { REPORT_DAY_OPTIONS, REPORT_DAYS_PARAM } from "../constants/shopify";
 
 export const reportDays = (url: string) => {

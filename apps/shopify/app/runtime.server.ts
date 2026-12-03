@@ -1,7 +1,7 @@
-import { CrawlChecker } from "@notra-ecommerce/core/crawl";
-import { NotraClients } from "@notra-ecommerce/core/notra";
-import { GeoIngest } from "@notra-ecommerce/core/notra-ingest";
-import { NotraOAuth } from "@notra-ecommerce/core/notra-oauth";
+import { CrawlChecker } from "@notra-plugins/core/crawl";
+import { NotraClients } from "@notra-plugins/core/notra";
+import { GeoIngest } from "@notra-plugins/core/notra-ingest";
+import { NotraOAuth } from "@notra-plugins/core/notra-oauth";
 import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { NOTRA_USER_AGENT } from "./constants/notra";
