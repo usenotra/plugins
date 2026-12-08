@@ -12,6 +12,9 @@ scopes = "read_products,read_content,read_orders,read_legal_policies,read_themes
 [auth]
 redirect_urls = ["https://shopify.usenotra.com/auth/callback"]
 
+[network_access]
+allowed_sources = ["https://ingest.usenotra.com"]
+
 [app_proxy]
 url = "/proxy"
 subpath = "notra"
