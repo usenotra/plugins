@@ -1,5 +1,6 @@
 import type { GeoPromptResultSummary } from "@notra-plugins/core/types/notra";
 import type { ListGeoEnginesResult } from "@usenotra/sdk";
+import { CUSTOM_PROMPT_RESULT_PREFIX } from "../constants/visibility";
 import type { AnswerBadge } from "../types/visibility";
 
 export function engineLabels(engines: ListGeoEnginesResult["engines"]) {
@@ -15,4 +16,10 @@ export function answerBadge(answer: GeoPromptResultSummary, engineLabel: string)
     tone: answer.mentioned ? "success" : "critical",
     label: answer.ownedSourceCited ? `${label}, linked` : label,
   };
+}
+
+export function trackedPromptId(resultPromptId: string) {
+  return resultPromptId.startsWith(CUSTOM_PROMPT_RESULT_PREFIX)
+    ? resultPromptId.slice(CUSTOM_PROMPT_RESULT_PREFIX.length)
+    : resultPromptId;
 }
