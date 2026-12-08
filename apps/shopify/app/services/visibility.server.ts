@@ -22,7 +22,7 @@ import type {
 import { normalizeDomain } from "../utils/domain";
 import { errorMessage } from "../utils/error-message";
 import { plural } from "../utils/plural";
-import { answerBadge, engineLabels } from "../utils/visibility";
+import { answerBadge, engineLabels, trackedPromptId } from "../utils/visibility";
 import { workspaceForShop } from "./shop.server";
 
 const connectedProject = Effect.fn("Visibility.project")(function* (shop: string) {
@@ -78,11 +78,12 @@ const loadReport = Effect.fn("Visibility.report")(function* (shop: string, days:
   const answers = new Map<string, AnswerBadge[]>();
   for (const answer of report.answers.results) {
     const badge = answerBadge(answer, label(answer.engine));
-    const badges = answers.get(answer.promptId);
+    const promptId = trackedPromptId(answer.promptId);
+    const badges = answers.get(promptId);
     if (badges) {
       badges.push(badge);
     } else {
-      answers.set(answer.promptId, [badge]);
+      answers.set(promptId, [badge]);
     }
   }
 
