@@ -1,6 +1,7 @@
 import "@shopify/shopify-app-react-router/adapters/node";
 import { ApiVersion, AppDistribution, shopifyApp } from "@shopify/shopify-app-react-router/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
+import { SESSION_TABLE_CONNECTION_RETRIES, SESSION_TABLE_RETRY_INTERVAL_MS } from "./constants/shopify";
 import prisma from "./db.server";
 
 const shopify = shopifyApp({
@@ -10,7 +11,10 @@ const shopify = shopifyApp({
   scopes: process.env.SCOPES?.split(","),
   appUrl: process.env.SHOPIFY_APP_URL || "",
   authPathPrefix: "/auth",
-  sessionStorage: new PrismaSessionStorage(prisma),
+  sessionStorage: new PrismaSessionStorage(prisma, {
+    connectionRetries: SESSION_TABLE_CONNECTION_RETRIES,
+    connectionRetryIntervalMs: SESSION_TABLE_RETRY_INTERVAL_MS,
+  }),
   distribution: AppDistribution.AppStore,
   future: {
     expiringOfflineAccessTokens: true,
