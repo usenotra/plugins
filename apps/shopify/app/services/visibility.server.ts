@@ -184,7 +184,7 @@ export const handleVisibilityIntent = Effect.fn("Visibility.handleIntent")(funct
       return done("Suggestion dismissed.");
     }
     case "run-scan": {
-      yield* workspace.geo("createGeoScan", { projectId }).pipe(
+      yield* workspace.startOneShotScan(projectId).pipe(
         Effect.catchIf(
           (error) => error instanceof NotraApiError && error.status === SCAN_RUNNING_STATUS,
           () =>
