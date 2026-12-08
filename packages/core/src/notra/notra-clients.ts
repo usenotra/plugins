@@ -78,7 +78,16 @@ const makeWorkspace = (notra: Notra) => {
     return { updated: true, reason: "added" };
   });
 
-  return { geo, content, addTrackedDomains };
+  const startOneShotScan = (projectId: string) =>
+    Effect.tryPromise({
+      try: () =>
+        notra.request("POST", `/v1/projects/${encodeURIComponent(projectId)}/geo/scans`, {
+          body: { oneShot: true },
+        }),
+      catch: toNotraApiError,
+    }).pipe(Effect.asVoid, Effect.withSpan("Notra.startOneShotScan"));
+
+  return { geo, content, addTrackedDomains, startOneShotScan };
 };
 
 export type NotraWorkspace = ReturnType<typeof makeWorkspace>;
