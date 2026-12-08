@@ -8,3 +8,5 @@ export const LLMS_ARTICLE_LIMIT = 100;
 export const LLMS_CACHE_MS = 5 * 60 * 1000;
 export const REPORT_DAY_OPTIONS: ReadonlyArray<number> = [7, 30, 90];
 export const REPORT_DAYS_PARAM = "days";
+export const SESSION_TABLE_CONNECTION_RETRIES = 10;
+export const SESSION_TABLE_RETRY_INTERVAL_MS = 1000;
