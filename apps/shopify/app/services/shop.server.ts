@@ -1,4 +1,5 @@
 import { NotraClients } from "@notra-plugins/core/notra";
+import { NOTRA_CREATE_PROJECT_TIMEOUT_MS } from "../constants/notra";
 import { Effect } from "effect";
 import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra-env.server";
 import { ProjectNotFound, ShopNotConnected } from "../errors";
@@ -70,7 +71,11 @@ export const selectProject = Effect.fn("Shop.selectProject")(function* (shop: st
 
   const project = projectId
     ? (yield* workspace.geo("listProjects")).projects.find((candidate) => candidate.id === projectId)
-    : (yield* workspace.geo("createProject", { body: { name: info.shop.name } })).project;
+    : (yield* workspace.geo(
+        "createProject",
+        { body: { name: info.shop.name } },
+        { timeoutMs: NOTRA_CREATE_PROJECT_TIMEOUT_MS },
+      )).project;
   if (!project) {
     return yield* new ProjectNotFound({ projectId: projectId ?? "new" });
   }
