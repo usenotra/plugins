@@ -1,6 +1,6 @@
 client_id = "084a5244bcbfaad9015b06b7bb8c5ad6"
 name = "Notra"
-application_url = "https://shopify.usenotra.com"
+application_url = "https://commerce.usenotra.com"
 embedded = true
 
 [build]
@@ -10,7 +10,7 @@ automatically_update_urls_on_dev = true
 scopes = "read_products,read_content,read_orders,read_legal_policies,read_themes,write_app_proxy"
 
 [auth]
-redirect_urls = ["https://shopify.usenotra.com/auth/callback"]
+redirect_urls = ["https://commerce.usenotra.com/auth/callback"]
 
 [network_access]
 allowed_sources = ["https://ingest.usenotra.com"]
