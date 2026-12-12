@@ -47,6 +47,9 @@ export function parseRobots(text: string): RobotsFile {
 function ruleMatches(rule: RobotsRule, path: string) {
   const anchored = rule.path.endsWith("$");
   const pattern = anchored ? rule.path.slice(0, -1) : rule.path;
+  if (!pattern.includes("*")) {
+    return anchored ? path === pattern : path.startsWith(pattern);
+  }
   const source = pattern
     .split("*")
     .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))

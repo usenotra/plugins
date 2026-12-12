@@ -54,6 +54,9 @@ final class Notra_Robots
     private static function rule_matches(array $rule, $path)
     {
         $anchored = substr($rule['path'], -1) === '$';
+        if (!$anchored && strpos($rule['path'], '*') === false) {
+            return strncmp($path, $rule['path'], strlen($rule['path'])) === 0;
+        }
         $pattern = $anchored ? substr($rule['path'], 0, -1) : $rule['path'];
         $regex = implode('.*', array_map(function ($part) {
             return preg_quote($part, '/');
