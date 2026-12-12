@@ -33,6 +33,10 @@ Notra for Shopify, WooCommerce and Framer. The store plugins show a merchant whe
 
 These plugins cover the audit features of the native apps for free and add Notra's tracking and visibility on top. Shopify stores on Hydrogen can also use `@usenotra/sdk/react-router` middleware for full crawler tracking.
 
+### Vercel
+
+The Vercel integration is not in this repository. It lives in the Notra dashboard (`usenotra/notra`, `apps/dashboard`), because it only creates log drains that point at Notra's existing drain ingest and needs no code in the customer's project. A user installs Notra from the Vercel Marketplace, links the installation to a Notra workspace and maps Vercel projects to Notra projects, and Notra creates one drain per Notra project with that project's tracking token. Setup is described in the [Vercel log drain docs](https://docs.usenotra.com/analytics/install/vercel-log-drain).
+
 ## Development
 
 ```bash
