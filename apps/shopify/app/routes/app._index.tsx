@@ -99,7 +99,7 @@ export default function Overview() {
       ) : null}
       {data.notra?.error ? <s-banner tone="warning">{data.notra.error}</s-banner> : null}
 
-      <s-stack direction="inline" justifyContent="end">
+      <s-stack direction="inline" justifyContent="end" paddingBlockEnd="base">
         <s-box inlineSize="192px">
           <ReportDaysPicker days={data.days} />
         </s-box>
