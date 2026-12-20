@@ -12,9 +12,10 @@ bun install
 bun run check-types
 bun run build
 bun run --filter @notra-plugins/woocommerce lint
+bun run --filter @notra-plugins/woocommerce test
 ```
 
-All four Turbo tasks and the PHP lint should pass before you start.
+The builds, type checks, PHP lint and offline crawl tests should pass before you start.
 
 You need:
 
@@ -101,7 +102,10 @@ Add a few products and posts with different quality: one product with a 150 word
 | Product Markdown          | Click a product link in llms.txt                                                                    | Price, availability, SKU, categories, specifications and description                 |
 | Unknown product           | `/notra/products/nope.md`                                                                           | 404                                                                                  |
 | Turn off llms.txt         | Settings tab, **Turn off**                                                                          | `/llms.txt` no longer serves the file                                                |
-| Crawl check               | AI crawlability tab, **Run check**                                                                  | All agents allowed and Product schema found on a default install                     |
+| Crawl check               | AI crawlability tab, **Run check**. Watch progress in batches of up to three requests.              | All agents allowed and Product schema found on a default install                     |
+| Interrupted check         | Stop a check by reloading the tab, then run it again                                                | The last completed report stays visible until the new check finishes                 |
+| Failed request            | Simulate a timeout in the offline crawl test                                                        | The affected agent shows as unverified                                               |
+| Synthetic visits          | Run a check on a connected test store                                                               | The plugin’s own requests do not appear as AI traffic                                |
 | Blocked crawler           | Add `User-agent: PerplexityBot` / `Disallow: /` to robots.txt (Yoast or a physical file), run again | PerplexityBot shows **Blocked** with the rule                                        |
 | Discourage search engines | Settings > Reading, tick it, run again                                                              | "Search engine visibility is on" fails                                               |
 | Product readiness         | Product readiness tab, **Scan products**                                                            | The good product scores high, the thin one low with the missing checks listed        |
@@ -182,7 +186,7 @@ Give the dev store data: products from the test data generator, a blog with two 
 | ------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Product readiness   | Product readiness, **Scan products**                                                                          | Scores, "Fix these first" table, title links open the product in the admin                                                                             |
 | Blog readiness      | Blog readiness, **Scan blog**                                                                                 | Same for articles                                                                                                                                      |
-| Crawl check         | AI crawlability, **Run check**                                                                                | On a password-protected dev store: a "password protected" banner, every live request shows "Password page" and "Store is public" fails. That's correct |
+| Crawl check               | AI crawlability tab, **Run check**. Watch progress in batches of up to three requests.              | All agents allowed and Product schema found on a default install                     |
 | llms.txt catalog    | Log in through the storefront password page, open the link under Settings > llms.txt (`/apps/notra/llms.txt`) | Collections, published products (linking to `/apps/notra/products/{handle}.md`), articles, pages and policies. No gift cards                           |
 | Product Markdown    | Open one product link                                                                                         | Price, brand, category and description. A draft product's link returns 404                                                                             |
 | Organization schema | Theme editor > App embeds > Notra, turn on "Add Organization and WebSite schema", view source                 | Organization and WebSite JSON-LD in `<head>`. The setting is off by default because most themes output their own                                       |
