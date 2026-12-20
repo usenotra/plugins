@@ -14,7 +14,7 @@
     },
     "apps/framer": {
       "name": "@notra-plugins/framer",
-      "version": "0.1.0",
+      "version": "0.1.3",
       "dependencies": {
         "@notra-plugins/core": "workspace:*",
         "@usenotra/sdk": "2.0.1",
