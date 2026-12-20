@@ -1,5 +1,5 @@
 import { NotraClients } from "@notra-plugins/core/notra";
-import { NOTRA_CREATE_PROJECT_TIMEOUT_MS } from "../constants/notra";
+import type { TrackedDomainsResult } from "@notra-plugins/core/types/notra";
 import { Effect } from "effect";
 import { NOTRA_INGEST_COLLECT_URL } from "../constants/notra-env.server";
 import { ProjectNotFound, ShopNotConnected } from "../errors";
@@ -71,17 +71,15 @@ export const selectProject = Effect.fn("Shop.selectProject")(function* (shop: st
 
   const project = projectId
     ? (yield* workspace.geo("listProjects")).projects.find((candidate) => candidate.id === projectId)
-    : (yield* workspace.geo(
-        "createProject",
-        { body: { name: info.shop.name } },
-        { timeoutMs: NOTRA_CREATE_PROJECT_TIMEOUT_MS },
-      )).project;
+    : yield* workspace.createAnalyticsProject(info.shop.name, `https://${info.shop.primaryDomain.host}`);
   if (!project) {
     return yield* new ProjectNotFound({ projectId: projectId ?? "new" });
   }
 
   const hosts = [...new Set([info.shop.primaryDomain.host, info.shop.myshopifyDomain])];
-  const domains = yield* workspace.addTrackedDomains(project.id, hosts);
+  const domains: TrackedDomainsResult = projectId
+    ? yield* workspace.addTrackedDomains(project.id, hosts)
+    : { updated: false, reason: "already-tracked" };
   const ingest = yield* workspace.geo("issueGeoIngestToken", { projectId: project.id });
 
   if (ingest.webKey && ingest.webScript) {

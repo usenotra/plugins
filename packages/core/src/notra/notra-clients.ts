@@ -1,6 +1,8 @@
 import { Notra, NotraAPIError } from "@usenotra/sdk";
-import { Config, Context, Effect, Layer, Option } from "effect";
+import { Config, Context, Effect, Layer, Option, Schema } from "effect";
+import { NOTRA_PROJECTS_PATH, notraTrackedDomainsPath } from "../constants/notra";
 import { NotraApiError } from "../errors";
+import { NotraAnalyticsProjectResponse } from "../schemas/notra";
 import type { NotraCredentials, TrackedDomainsResult } from "../types/notra";
 
 type GeoClient = Notra["geo"];
@@ -59,35 +61,31 @@ const makeWorkspace = (notra: Notra) => {
     if (missing.length === 0) {
       return { updated: false, reason: "already-tracked" };
     }
-    yield* geo("updateGeoSettings", {
-      projectId,
-      body: {
-        companyName: settings.companyName,
-        aliases: settings.aliases,
-        conversionPaths: settings.conversionPaths,
-        domains: [...settings.domains, ...missing],
-        languages: settings.languages,
-        engines: settings.engines,
-        enforceZdr: settings.enforceZdr,
-        nonZdrApprovedEngines: settings.nonZdrApprovedEngines,
-        trackWithoutSearch: settings.trackWithoutSearch,
-        enabled: settings.enabled,
-        scanIntervalHours: settings.scanIntervalHours,
-      },
-    });
+    yield* Effect.forEach(
+      missing,
+      (host) =>
+        Effect.tryPromise({
+          try: () => notra.request("POST", notraTrackedDomainsPath(projectId), { body: { host } }),
+          catch: toNotraApiError,
+        }),
+      { discard: true },
+    );
     return { updated: true, reason: "added" };
   });
 
-  const startOneShotScan = (projectId: string) =>
+  const createAnalyticsProject = (name: string, websiteUrl: string) =>
     Effect.tryPromise({
-      try: () =>
-        notra.request("POST", `/v1/projects/${encodeURIComponent(projectId)}/geo/scans`, {
-          body: { oneShot: true },
-        }),
+      try: () => notra.request("POST", NOTRA_PROJECTS_PATH, { body: { name, analyticsOnly: true, websiteUrl } }),
       catch: toNotraApiError,
-    }).pipe(Effect.asVoid, Effect.withSpan("Notra.startOneShotScan"));
+    }).pipe(
+      Effect.flatMap((response) =>
+        Schema.decodeUnknownEffect(NotraAnalyticsProjectResponse)(response).pipe(Effect.mapError(toNotraApiError)),
+      ),
+      Effect.map(({ project }) => project),
+      Effect.withSpan("Notra.createAnalyticsProject"),
+    );
 
-  return { geo, content, addTrackedDomains, startOneShotScan };
+  return { geo, content, addTrackedDomains, createAnalyticsProject };
 };
 
 export type NotraWorkspace = ReturnType<typeof makeWorkspace>;

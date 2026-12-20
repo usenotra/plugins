@@ -207,7 +207,7 @@ Check the rows with `bunx prisma studio` in `apps/shopify`.
 ### With a Notra account
 
 1. Settings: connect the key, pick or create a project.
-2. In Notra, the project's tracked domains should now include the `myshopify.com` domain and the primary domain.
+2. Choosing **Create a new project** saves an analytics-only project for the primary domain within a few seconds, and works on a workspace without a paid plan. Choosing an existing project adds the `myshopify.com` domain and the primary domain to its tracked domains.
 3. Theme editor > App embeds > Notra: turn it on. The storefront source should contain the `notra.js` tag. The Settings button "Open theme editor" should deep link there.
 4. Browse the storefront from a link on `chatgpt.com` or with a `?utm_source=chatgpt.com` URL. A referral should show up in Notra.
 5. Crawler tracking on Shopify only covers the app proxy URLs. Shopify answers a spoofed GPTBot user agent from a non-OpenAI IP with 403 before the request reaches the app, so test with a referrer instead:
@@ -218,9 +218,8 @@ curl -s -A "Mozilla/5.0 (Macintosh) Chrome/142.0.0.0 Safari/537.36" -e "https://
 
 The app proxy forwards the visitor's `User-Agent`, `Referer` and `Accept` headers and puts the client IP first in `X-Forwarded-For`. It replaces `Accept-Language` with the store locale. Notra counts any fetch of `llms.txt` or a `.md` file as a Markdown-fetching agent.
 
-6. Overview: AI traffic and visibility cards should load. With a key that has no GEO plan, you should see the plan message instead of an error page.
+6. Overview: the AI traffic card should load. There is no AI visibility section and no AI visibility page in the navigation.
 7. Agent requests to `llms.txt` and product Markdown on the app proxy get `?ntr=` links and `Cache-Control: private, no-store`, like on WooCommerce.
-8. **AI visibility** page: run the steps of the WooCommerce AI visibility tab. **Run scan now** sits in the page header and the page refreshes its data every 15 seconds while a scan runs. Pause, Resume and Remove are in each prompt's **…** menu, and Remove doesn't ask for confirmation. Suggested competitors stay listed while you track them one by one, until the page reloads.
 
 ### Webhooks and uninstall
 
