@@ -43,10 +43,6 @@ export default function App() {
             Perplexity and other AI assistants and the orders they bring in.
           </li>
           <li>
-            <strong>AI visibility</strong>Track how often AI answers mention and recommend your store next to your
-            competitors.
-          </li>
-          <li>
             <strong>AI crawlability</strong>Check whether GPTBot, ClaudeBot, PerplexityBot and other AI agents can read
             your store.
           </li>

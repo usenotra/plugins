@@ -3,7 +3,6 @@ import type {
   GetGeoVisibilityOverviewResult,
   GetGeoWebAnalyticsBreakdownsResult,
   GetGeoWebAnalyticsResult,
-  ListGeoPromptResultSummariesResult,
   ListPostsResult,
   ListProjectsResult,
 } from "@usenotra/sdk";
@@ -25,8 +24,6 @@ export interface TrackedDomainsResult {
   readonly updated: boolean;
   readonly reason: "missing-settings" | "already-tracked" | "added";
 }
-
-export type GeoPromptResultSummary = ListGeoPromptResultSummariesResult["results"][number];
 
 export type NotraPostList = ListPostsResult;
 export type NotraPost = ListPostsResult["posts"][number];

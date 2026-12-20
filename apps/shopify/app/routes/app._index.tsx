@@ -4,7 +4,6 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { ReportDaysPicker } from "../components/report-days-picker";
 import { ScoreBadge } from "../components/score-badge";
-import { NOTRA_APP_URL } from "../constants/notra-env.server";
 import { runWithAdmin } from "../runtime.server";
 import { attributionSummary } from "../services/attribution.server";
 import { latestReport } from "../services/scans.server";
@@ -12,11 +11,10 @@ import { getShop, workspaceForShop } from "../services/shop.server";
 import { appEmbedEnabled } from "../services/shopify-admin.server";
 import { authenticate } from "../shopify.server";
 import { errorMessage } from "../utils/error-message";
-import { formatMoney, formatNumber, formatPercent } from "../utils/format";
+import { formatMoney, formatNumber } from "../utils/format";
 import { plural } from "../utils/plural";
 import { reportDays } from "../utils/report-days";
 import { themeEditorUrl } from "../utils/theme-editor";
-import { engineLabels } from "../utils/visibility";
 
 const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string, days: number) {
   const { record, workspace } = yield* workspaceForShop(shop);
@@ -25,7 +23,7 @@ const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string, days:
     return null;
   }
   const trafficParams = { projectId, days, ...(record.primaryHost ? { host: record.primaryHost } : {}) };
-  const { traffic, aiVisitors, visibility, engines } = yield* Effect.all(
+  const { traffic, aiVisitors } = yield* Effect.all(
     {
       traffic: workspace.geo("getGeoTrafficOverview", trafficParams),
       // Shopify has no server logs, so visits from assistants only reach Notra through notra.js.
@@ -33,24 +31,10 @@ const loadNotra = Effect.fn("Overview.loadNotra")(function* (shop: string, days:
         Effect.map((web) => web.totals.aiVisitors),
         Effect.orElseSucceed(() => null),
       ),
-      visibility: workspace.geo("getGeoVisibilityOverview", { projectId, days }),
-      engines: workspace.geo("listGeoEngines", { projectId }).pipe(
-        Effect.map((result) => result.engines),
-        Effect.orElseSucceed(() => []),
-      ),
     },
     { concurrency: "unbounded" },
   );
-  const label = engineLabels(engines);
-  return {
-    traffic,
-    aiVisitors,
-    visibility: {
-      ...visibility,
-      engines: visibility.engines.map((engine) => ({ ...engine, label: label(engine.engine) })),
-    },
-    error: null,
-  };
+  return { traffic, aiVisitors, error: null };
 });
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -73,7 +57,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
             Effect.succeed({
               traffic: null,
               aiVisitors: null,
-              visibility: null,
               error: errorMessage(error),
             }),
           ),
@@ -89,7 +72,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     embedEnabled: data.embedEnabled,
     projectName: data.record?.projectName ?? null,
     editorUrl: themeEditorUrl(shop, process.env.SHOPIFY_API_KEY ?? ""),
-    dashboardUrl: NOTRA_APP_URL,
     scores: {
       crawl: data.crawl?.score ?? null,
       products: data.products?.score ?? null,
@@ -103,14 +85,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 export default function Overview() {
   const data = useLoaderData<typeof loader>();
   const traffic = data.notra?.traffic;
-  const visibility = data.notra?.visibility;
 
   return (
     <s-page heading="Notra">
       {!data.connected ? (
-        <s-banner tone="info" heading="Connect Notra to see AI traffic and visibility">
-          The checks on this page work without an account. Connect Notra to track AI crawlers, visits from assistants,
-          and how often ChatGPT, Claude, Gemini and Perplexity recommend your store.
+        <s-banner tone="info" heading="Connect Notra to see AI traffic">
+          The checks on this page work without an account. Connect Notra to track AI crawlers and visits from assistants
+          like ChatGPT, Claude, Gemini and Perplexity.
           <s-button slot="secondary-actions" href="/app/settings">
             Connect Notra
           </s-button>
@@ -200,29 +181,6 @@ export default function Overview() {
         </s-section>
       ) : null}
 
-      {visibility && visibility.engines.length > 0 ? (
-        <s-section heading={`AI visibility, last ${data.days} days`}>
-          <s-table>
-            <s-table-header-row>
-              <s-table-header listSlot="primary">Assistant</s-table-header>
-              <s-table-header format="numeric">Mentioned you</s-table-header>
-              <s-table-header format="numeric">Linked to your site</s-table-header>
-              <s-table-header format="numeric">Average rank</s-table-header>
-            </s-table-header-row>
-            <s-table-body>
-              {visibility.engines.map((engine) => (
-                <s-table-row key={engine.engine}>
-                  <s-table-cell>{engine.label}</s-table-cell>
-                  <s-table-cell>{formatPercent(engine.mentionRate)}</s-table-cell>
-                  <s-table-cell>{formatNumber(engine.citations)}</s-table-cell>
-                  <s-table-cell>{engine.avgPosition === null ? "-" : `#${engine.avgPosition}`}</s-table-cell>
-                </s-table-row>
-              ))}
-            </s-table-body>
-          </s-table>
-        </s-section>
-      ) : null}
-
       <s-section heading={`Orders from AI assistants, last ${data.days} days`}>
         {data.revenue.sources.length === 0 ? (
           <s-paragraph>
@@ -267,21 +225,6 @@ export default function Overview() {
           </s-stack>
         </s-stack>
       </s-section>
-
-      {data.connected ? (
-        <s-section slot="aside" heading="AI visibility">
-          <s-stack direction="block" gap="base">
-            <s-paragraph>
-              Choose the questions Notra asks AI assistants, track competitors and run scans. Full answers and content
-              briefs live in Notra.
-            </s-paragraph>
-            <s-button href="/app/visibility">Manage prompts</s-button>
-            <s-link href={data.dashboardUrl} target="_blank">
-              Open Notra
-            </s-link>
-          </s-stack>
-        </s-section>
-      ) : null}
     </s-page>
   );
 }
