@@ -51,7 +51,7 @@ export default function Revenue() {
         </s-banner>
       ) : null}
 
-      <s-stack direction="inline" justifyContent="end">
+      <s-stack direction="inline" justifyContent="end" paddingBlockEnd="base">
         <s-box inlineSize="192px">
           <ReportDaysPicker days={days} />
         </s-box>
