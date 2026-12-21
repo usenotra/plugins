@@ -1,12 +1,13 @@
 import type { ActionFunctionArgs } from "react-router";
+import { WEBHOOK_TOPICS } from "../constants/shopify";
 import { runApp } from "../runtime.server";
 import { deleteShopData } from "../services/shop.server";
-import { authenticate } from "../shopify.server";
+import { verifyWebhook } from "../utils/webhook.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { shop, topic } = await authenticate.webhook(request);
+  const { shop, topic } = await verifyWebhook(request);
 
-  if (topic === "SHOP_REDACT") {
+  if (topic === WEBHOOK_TOPICS.shopRedact) {
     await runApp(deleteShopData(shop));
   }
 
