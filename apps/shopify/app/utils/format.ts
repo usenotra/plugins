@@ -23,3 +23,7 @@ export function scoreTone(score: number): "success" | "warning" | "critical" {
   }
   return "critical";
 }
+
+export function asSentence(text: string) {
+  return /[.!?]$/.test(text) ? text : `${text}.`;
+}
