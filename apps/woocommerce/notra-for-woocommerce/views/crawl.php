@@ -6,6 +6,7 @@ if (!defined('ABSPATH')) {
 
 $purposes = array('training' => __('Model training', 'notra-for-woocommerce'), 'search' => __('AI search index', 'notra-for-woocommerce'), 'user' => __('Live answers', 'notra-for-woocommerce'));
 $statuses = array('ok' => array('good', __('Allowed', 'notra-for-woocommerce')), 'blocked' => array('bad', __('Blocked', 'notra-for-woocommerce')), 'intentional' => array('warn', __('Blocked (training)', 'notra-for-woocommerce')));
+$statuses['unknown'] = array('warn', __('Unverified', 'notra-for-woocommerce'));
 $intro = __('Checks your robots.txt for every major AI crawler, requests your store with their user agents, and looks for a sitemap, llms.txt, noindex tags, Product schema and content that only renders with JavaScript.', 'notra-for-woocommerce');
 ?>
 <div class="notra-panel">
@@ -19,6 +20,9 @@ $intro = __('Checks your robots.txt for every major AI crawler, requests your st
                         <p><strong><?php echo esc_html($report['base_url']); ?></strong> <span class="notra-muted"><?php echo esc_html(sprintf(__('checked %s', 'notra-for-woocommerce'), Notra_Admin::ago($stored['created_at']))); ?></span></p>
                         <div class="notra-chips">
                             <span class="notra-badge notra-good"><?php echo esc_html(sprintf(__('%d allowed', 'notra-for-woocommerce'), $counts['ok'])); ?></span>
+                            <?php if ($counts['unknown'] > 0) : ?>
+                                <span class="notra-badge notra-warn"><?php echo esc_html(sprintf(__('%d unverified', 'notra-for-woocommerce'), $counts['unknown'])); ?></span>
+                            <?php endif; ?>
                             <?php if ($counts['blocked'] > 0) : ?>
                                 <span class="notra-badge notra-bad"><?php echo esc_html(sprintf(__('%d blocked', 'notra-for-woocommerce'), $counts['blocked'])); ?></span>
                             <?php endif; ?>
@@ -31,7 +35,13 @@ $intro = __('Checks your robots.txt for every major AI crawler, requests your st
             <?php else : ?>
                 <p class="notra-summary-text notra-muted"><?php echo esc_html($intro); ?></p>
             <?php endif; ?>
-            <?php Notra_Admin::form('run_crawl', $stored ? __('Check again', 'notra-for-woocommerce') : __('Run check', 'notra-for-woocommerce')); ?>
+            <div id="notra-crawl">
+                <span role="status" data-error="<?php esc_attr_e('Check interrupted. Please try again.', 'notra-for-woocommerce'); ?>" data-start="<?php esc_attr_e('Checking your store…', 'notra-for-woocommerce'); ?>"><?php echo $progress ? esc_html(Notra_Admin::crawl_progress($progress)) : ''; ?></span>
+                <?php
+                $label = $stored ? __('Check again', 'notra-for-woocommerce') : __('Run check', 'notra-for-woocommerce');
+                Notra_Admin::form('run_crawl', $progress ? __('Continue check', 'notra-for-woocommerce') : $label, 'primary', $progress ? array('crawl_id' => $id) : array());
+                ?>
+            </div>
         </div>
     <?php if ($stored) : ?>
         <p class="notra-panel-note"><?php echo esc_html($intro); ?></p>
@@ -64,7 +74,7 @@ $intro = __('Checks your robots.txt for every major AI crawler, requests your st
                 <tr>
                     <td><strong><?php echo esc_html($agent['token']); ?></strong><span class="notra-secondary-line"><?php echo esc_html($agent['operator']); ?></span></td>
                     <td><?php echo esc_html($purposes[$agent['purpose']]); ?></td>
-                    <td><?php echo esc_html($agent['robots_allowed'] ? __('Allowed', 'notra-for-woocommerce') : (string) $agent['robots_rule']); ?></td>
+                    <td><?php echo esc_html($agent['robots_allowed'] === null ? __('Unverified', 'notra-for-woocommerce') : ($agent['robots_allowed'] ? __('Allowed', 'notra-for-woocommerce') : (string) $agent['robots_rule'])); ?></td>
                     <td><?php echo esc_html($live); ?></td>
                     <td><span class="notra-badge notra-<?php echo esc_attr($status[0]); ?>"><?php echo esc_html($status[1]); ?></span></td>
                 </tr>

@@ -155,6 +155,9 @@ final class Notra_Tracker
 
     public static function capture()
     {
+        if (self::server('HTTP_X_NOTRA_CRAWL_CHECK') === '1') {
+            return;
+        }
         $request = self::request();
         $can_flush = function_exists('fastcgi_finish_request');
         if (!self::should_capture($request, $can_flush)) {

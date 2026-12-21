@@ -5,6 +5,7 @@
   "scripts": {
     "sync-data": "mkdir -p notra-for-woocommerce/data && cp ../../packages/core/data/ai-agents.json ../../packages/core/data/plugin-policy.json notra-for-woocommerce/data/",
     "build": "bun run sync-data && rm -rf dist && mkdir -p dist && zip -rq dist/notra-for-woocommerce.zip notra-for-woocommerce -x '*.DS_Store'",
+    "test": "bun run sync-data && bunx @php-wasm/cli tests/crawl.php",
     "lint": "bun scripts/lint-php.ts"
   },
   "devDependencies": {

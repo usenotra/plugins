@@ -103,9 +103,47 @@ final class Notra_Admin
     public static function handle_run_crawl()
     {
         self::guard('run_crawl');
-        $report = Notra_Crawl::run();
+        $async = !empty($_POST['crawl_async']);
+        $id = isset($_POST['crawl_id']) && is_string($_POST['crawl_id']) ? sanitize_key(wp_unslash($_POST['crawl_id'])) : '';
+        $key = 'notra_crawl_' . get_current_user_id() . '_' . $id;
+        $state = $id === '' ? Notra_Crawl::start() : get_transient($key);
+        if (!is_array($state)) {
+            if ($async) {
+                wp_send_json_error(null, 410);
+            }
+            self::done('crawl', __('This check expired. Run it again.', 'notra-for-woocommerce'), 'error');
+        }
+        $state = Notra_Crawl::advance($state);
+        if ($id !== '') {
+            delete_transient($key);
+        }
+        if ($state['pending']) {
+            $next = wp_generate_uuid4();
+            $key = 'notra_crawl_' . get_current_user_id() . '_' . $next;
+            if (!set_transient($key, $state, 10 * MINUTE_IN_SECONDS)) {
+                if ($async) {
+                    wp_send_json_error(null, 500);
+                }
+                self::done('crawl', __('Could not save crawl progress. Please try again.', 'notra-for-woocommerce'), 'error');
+            }
+            if ($async) {
+                wp_send_json_success(array('id' => $next, 'progress' => self::crawl_progress($state)));
+            }
+            wp_safe_redirect(add_query_arg('crawl_id', $next, self::url('crawl')));
+            exit;
+        }
+        $report = Notra_Crawl::report($state);
         Notra_Options::save_report('crawl', $report);
+        if ($async) {
+            wp_send_json_success(array('redirect' => self::url('crawl')));
+        }
         self::done('crawl', sprintf(__('Crawl check finished: %d / 100.', 'notra-for-woocommerce'), $report['score']));
+    }
+
+    public static function crawl_progress(array $state)
+    {
+        $completed = count($state['pages']);
+        return sprintf(__('Checking your store… %1$d of %2$d requests complete.', 'notra-for-woocommerce'), $completed, $completed + count($state['pending']));
     }
 
     public static function handle_run_products()
@@ -182,6 +220,9 @@ final class Notra_Admin
 
         $host = (string) wp_parse_url(home_url(), PHP_URL_HOST);
         $domains = $api->add_tracked_domains($project['id'], array($host));
+        if (is_wp_error($domains)) {
+            self::done('settings', $domains->get_error_message(), 'error');
+        }
         $ingest = $api->issue_ingest_token($project['id']);
         if (is_wp_error($ingest)) {
             self::done('settings', $ingest->get_error_message(), 'error');
@@ -196,8 +237,10 @@ final class Notra_Admin
             'collect_url' => isset($ingest['webScript']['collectUrl']) ? (string) $ingest['webScript']['collectUrl'] : Notra_Tracker::collect_url(),
         ));
 
-        $note = $domains === 'missing-settings' ? ' ' . __('Finish the project setup in Notra so your domain can be added.', 'notra-for-woocommerce') : '';
-        self::done('settings', sprintf(__('Tracking %s.', 'notra-for-woocommerce'), $project['name']) . $note);
+        if ($domains === 'missing-settings') {
+            self::done('settings', __('Finish the project setup in Notra, then select the project again to add your domain.', 'notra-for-woocommerce'), 'warning');
+        }
+        self::done('settings', sprintf(__('Tracking %s.', 'notra-for-woocommerce'), $project['name']));
     }
 
     public static function handle_disconnect()
@@ -326,8 +369,11 @@ final class Notra_Admin
 
     public static function render_crawl()
     {
+        wp_enqueue_script('notra-crawl', NOTRA_WC_URL . 'assets/crawl.js', array(), NOTRA_WC_VERSION, true);
         $stored = Notra_Options::report('crawl');
-        $counts = array('ok' => 0, 'blocked' => 0, 'intentional' => 0);
+        $id = isset($_GET['crawl_id']) && is_string($_GET['crawl_id']) ? sanitize_key(wp_unslash($_GET['crawl_id'])) : '';
+        $progress = $id !== '' ? get_transient('notra_crawl_' . get_current_user_id() . '_' . $id) : false;
+        $counts = array('ok' => 0, 'blocked' => 0, 'intentional' => 0, 'unknown' => 0);
         $checks = array();
         if ($stored) {
             foreach ($stored['report']['agents'] as $agent) {
@@ -338,7 +384,7 @@ final class Notra_Admin
                 return (int) $a['passed'] - (int) $b['passed'];
             });
         }
-        self::view('crawl', array('stored' => $stored, 'counts' => $counts, 'checks' => $checks));
+        self::view('crawl', array('progress' => $progress, 'id' => $id, 'stored' => $stored, 'counts' => $counts, 'checks' => $checks));
     }
 
     public static function render_readiness($kind, $action, $label, $intro, $item_label)
