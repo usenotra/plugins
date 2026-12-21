@@ -11,6 +11,7 @@ import { SettingsIntent } from "../schemas/forms";
 import { disconnectNotra, getShop, saveApiKey, selectProject, workspaceForShop } from "../services/shop.server";
 import { authenticate } from "../shopify.server";
 import { errorMessage } from "../utils/error-message";
+import { asSentence } from "../utils/format";
 import { themeEditorUrl } from "../utils/theme-editor";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -55,7 +56,7 @@ const handleIntent = Effect.fn("Settings.handleIntent")(function* (shop: string,
         result.domains.reason === "missing-settings"
           ? " Finish the project setup in Notra so your store domains can be added."
           : "";
-      return `Tracking ${result.project.name}.${note}`;
+      return `${asSentence(`Tracking ${result.project.name}`)}${note}`;
     }
     case "disconnect": {
       yield* disconnectNotra(shop);
